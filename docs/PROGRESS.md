@@ -68,3 +68,17 @@
 - 契约问题：无
 - 阻塞：无
 - 下一步：Agent A 搭建 `server/` 骨架；Agent B 搭建 `web-seeker/` 骨架
+---
+
+## 2026-12-05 · Agent A（AI 设计冻结 v1.0）
+
+- 新增 `docs/03_AI功能设计.md`（仅 Agent A 需要）：
+  - AI 网关：统一重试/超时/JSON 校验/上下文预算/日志脱敏
+  - 5 个调用点：简历抽取、匹配评分、出题计划、追问判定、报告生成
+  - 每个调用点的 system/user prompt、参数、校验规则、兜底方案全部写死
+  - 面试官人设：**温和鼓励**
+  - RAG：**中文 2-gram + TF-IDF 余弦**（DeepSeek 无 embedding 模型），8 岗约 240 条，内存索引，Hit@3 ≥ 70%
+- 明确：分数由后端重算，不采用模型返回的总分
+- 契约：无变更
+- 阻塞：无
+- 下一步：Agent A 搭建 `server/` 骨架；Agent B 搭建 `web-seeker/` 骨架

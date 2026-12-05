@@ -62,6 +62,7 @@ deploy/          部署配置
 | `docs/contracts/api.md` | 接口字段级契约（冻结） |
 | `docs/01_功能设计.md` | 功能与页面补充说明 |
 | `docs/02_数据库设计.md` | ER 图与表结构 |
+| `docs/03_AI功能设计.md` | 提示词、模型参数、RAG、评测指标（仅后端） |
 | `docs/PROGRESS.md` | 双方交接日志 |
 
 > 文档冲突时，以 `00_AgentB开发对接说明书` 为准。
