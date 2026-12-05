@@ -325,6 +325,7 @@ CREATE TABLE interview_session (
   ended_at       DATETIME        NULL,
   created_at     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updated_at     DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  deleted_at     DATETIME        NULL COMMENT '软删除；删除时报告隐藏、授权置 REVOKED',
   PRIMARY KEY (id),
   KEY idx_seeker_time (seeker_id, created_at),
   KEY idx_status (status)

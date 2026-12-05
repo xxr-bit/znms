@@ -152,6 +152,7 @@ PUT /api/account/password
 { "oldPassword": "abc12345", "newPassword": "xyz98765" }
 ```
 **响应 data**：`null`
+**副作用**：改密成功后，所有旧 token 失效，需重新登录
 **错误**：`1001` 原密码错误
 
 ---
@@ -188,7 +189,7 @@ GET /api/resumes
 ```json
 {
   "list": [ /* Resume[] */ ],
-  "total": 2, "page": 1, "size": 20
+  "total": 2, "page": 1, "size": 10
 }
 ```
 
@@ -276,7 +277,8 @@ PUT /api/resumes/{id}
 DELETE /api/resumes/{id}
 ```
 **响应 data**：`null`
-**副作用**：若删除的是默认简历，最新一份自动成为默认
+**副作用**：若删除的是默认简历，最新一份自动成为默认；已投递记录保留，但招聘方看到「该简历已被删除」占位
+**错误**：`1006` 存在 `IN_PROGRESS` 的面试引用该简历（提示「该简历有进行中的面试」）
 
 ### 3.7 设为默认
 
@@ -538,6 +540,23 @@ GET /api/interviews/{id}/stream?token=<jwt>
 
 > EventSource 不能自定义请求头，故 token 放 query。
 
+**响应头（服务端必须设置）**
+```
+Content-Type: text/event-stream
+Cache-Control: no-cache
+X-Accel-Buffering: no
+```
+
+**连接约定**
+
+| 项 | 约定 |
+|---|---|
+| 心跳 | 每 15 秒发送注释行 `:ping` |
+| 客户端超时 | 连续 60 秒无事件 → 关闭并提示重试 |
+| 并发 | 同一 session 只允许一条活跃流；新连接顶掉旧连接 |
+| 重连 | 客户端禁止自动重连，必须显式 `close()` |
+| 空窗 | `POST /answers` 后 0–2 秒可能无输出，前端显示「面试官正在思考…」 |
+
 **服务端行为**：若存在「已排队但尚未推送完」的面试官消息，则流式推送；否则立即返回 `error` 事件（`code=1006`）。
 
 **事件**
@@ -627,7 +646,8 @@ GET /api/interviews?page=1&size=10
 DELETE /api/interviews/{id}
 ```
 **响应 data**：`null`
-> 关联报告一并隐藏（不物理删除）。
+> **副作用**：面试记录软删除（`deleted_at` 置值）；其报告一并隐藏；该报告所有授权置为 `REVOKED`。
+> **注意**：删除后不可恢复（本期不提供恢复入口）。
 
 ---
 

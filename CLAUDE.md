@@ -17,7 +17,7 @@ Web 前后端分离，Spring Boot 3.2 + Vue 3 + MySQL 8。
 ## 开场必读顺序
 
 1. 本文件
-2. `docs/00_AgentB开发对接说明书_v1.0.md`
+2. `docs/00_AgentB开发对接说明书.md`
 3. `docs/contracts/api.md`
 4. `docs/PROGRESS.md` 最后 30 行
 
