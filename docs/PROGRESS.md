@@ -98,3 +98,20 @@
 - 契约问题：无
 - 阻塞：无
 - 下一步：Agent A 搭建 `server/` 骨架；Agent B 搭建 `web-seeker/` 骨架
+---
+
+## 2026-12-05 · Agent A（业务功能说明书 v1.0）
+
+- 新增 `docs/04_业务功能说明书.md`：
+  - 66 个功能（FR-AC/RS/JB/AP/MT/IV/RP/IN/NT/DB/AD/AJ/AT/AI/SA）
+  - 每个功能含：角色、前置条件、主流程、异常、后置、关联接口、关联页面
+  - 22 条业务规则（BR-01~BR-22）
+  - 9 条状态机、23 个页面映射、6 条核心业务流程
+- 文档权威链明确：
+  - 业务功能 → `04_业务功能说明书.md`
+  - 接口 → `contracts/api.md`
+  - 协作与前端行为 → `00_AgentB开发对接说明书.md`
+- 同步修订：00 的读文档顺序、CLAUDE.md 必读顺序、README 文档表
+- 契约问题：无
+- 阻塞：无
+- 下一步：Agent A 搭建 `server/` 骨架；Agent B 搭建 `web-seeker/` 骨架
