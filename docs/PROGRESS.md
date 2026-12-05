@@ -1,8 +1,16 @@
 # PROGRESS
 
 > 追加式交接日志。两个会话互相看不见，这是唯一共享记忆。
-> 格式见 `docs/00_AgentB开发对接说明书.md` §7.5。
 > **只能追加，不得修改他人条目。**
+>
+> 📌 **2026-12-05 文档重命名**（历史条目中的旧文件名对应关系）：
+> `00_AgentB开发对接说明书.md` → `02_开发对接说明书.md`
+> `01_功能设计.md` → 已删除（内容并入 01）
+> `02_数据库设计.md` → `04_数据库设计.md`
+> `03_AI功能设计.md` → `05_AI功能设计.md`
+> `04_业务功能说明书.md` → `01_业务功能说明书.md`
+> `contracts/api.md` → `03_接口文档.md`
+> `sql/02_schema.sql` → `sql/schema.sql`
 
 ---
 
@@ -112,6 +120,33 @@
   - 接口 → `contracts/api.md`
   - 协作与前端行为 → `00_AgentB开发对接说明书.md`
 - 同步修订：00 的读文档顺序、CLAUDE.md 必读顺序、README 文档表
+- 契约问题：无
+- 阻塞：无
+- 下一步：Agent A 搭建 `server/` 骨架；Agent B 搭建 `web-seeker/` 骨架
+---
+
+## 2026-12-05 · Agent A（文档整理与对齐）
+
+- 目录重组（旧→新）：
+  - `04_业务功能说明书.md` → `01_业务功能说明书.md`
+  - `00_AgentB开发对接说明书.md` → `02_开发对接说明书.md`
+  - `contracts/api.md` → `03_接口文档.md`
+  - `02_数据库设计.md` → `04_数据库设计.md`
+  - `03_AI功能设计.md` → `05_AI功能设计.md`
+  - `sql/02_schema.sql` → `sql/schema.sql`
+- 删除：`01_功能设计.md`（内容并入 01）、`contracts/`（CHANGELOG 并入 03 §22）、`archive/`、旧版 `00_..._v1.0.md`
+- 补齐的缺口：
+  - 新增 `POST /api/auth/register/recruiter`（FR-AC-08 / BR-23）：招聘方可注册，`PENDING` 状态可登录但仅能看企业资料
+  - `1014` 语义统一为「企业未通过审核」，用于管理端受限接口
+  - 通知类型 6 → 8，补 `APPLICATION_RECEIVED`、`COMPANY_AUDITED`
+  - 管理端新增登录页，页面总数 23 → 24
+  - 候选人详情明确「取最近一份已授权报告」
+  - 人才库 `sort=match` 无 `jobId` 时退化为 `active`；职位无技能要求时 `matchScore=null`
+  - 提前结束时报告题目数按「已作答」校验
+  - SSE 无待推送消息时等待 15 秒
+  - 平台配置补全 8 个 key，删除无效项 `report.wechat`
+  - 学历枚举统一为「专科」（原 大专/专科 混用）
+- 版本：01 v1.1 / 02 v1.4 / 03 v2.1 / 04 v0.2 / 05 v1.1
 - 契约问题：无
 - 阻塞：无
 - 下一步：Agent A 搭建 `server/` 骨架；Agent B 搭建 `web-seeker/` 骨架

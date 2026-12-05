@@ -1,7 +1,7 @@
 -- ============================================================
 -- 智面 · 数据库建表脚本  v0.1
 -- MySQL 8.0 / InnoDB / utf8mb4
--- 使用：mysql -u root -p < 02_schema.sql
+-- 使用：mysql -u root -p < schema.sql
 -- ============================================================
 
 CREATE DATABASE IF NOT EXISTS zhimian
@@ -561,12 +561,12 @@ CREATE TABLE sys_report (
 -- 超管账号（密码 admin123，BCrypt 加密；首次登录强制修改）
 -- 由后端初始化类写入，避免脚本里硬编码哈希
 INSERT INTO sys_config(config_key, config_value, description) VALUES
-  ('quota.interview.daily',   '2',  '求职者每日模拟面试次数'),
-  ('quota.resume_parse.daily','5',  '求职者每日简历解析次数'),
-  ('quota.job_view.daily',    '50', '招聘方每日查看候选人详情次数'),
-  ('invitation.expire.days',  '7',  '邀约有效天数'),
-  ('login.fail.lock.count',   '5',  '登录失败锁定阈值'),
-  ('login.fail.lock.minutes', '15', '锁定时长（分钟）'),
-  ('resume.max.size.mb',      '10', '简历上传大小上限'),
-  ('report.wechat',           '',   '报告授权默认关闭')
+  ('quota.interview.daily',    '2',  '求职者每日模拟面试次数'),
+  ('quota.resume_parse.daily', '5',  '求职者每日简历解析次数'),
+  ('quota.job_view.daily',     '50', '招聘方每日查看候选人详情次数'),
+  ('quota.invitation.daily',   '20', '招聘方每日发起邀约次数'),
+  ('invitation.expire.days',   '7',  '邀约有效天数'),
+  ('login.fail.lock.count',    '5',  '登录失败锁定阈值'),
+  ('login.fail.lock.minutes',  '15', '锁定时长（分钟）'),
+  ('resume.max.size.mb',       '10', '简历上传大小上限')
 ON DUPLICATE KEY UPDATE config_value = VALUES(config_value);

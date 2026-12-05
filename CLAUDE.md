@@ -12,14 +12,14 @@ Web 前后端分离，Spring Boot 3.2 + Vue 3 + MySQL 8。
 | Agent A | `server/` `web-admin/` `sql/` `deploy/` | `feat/backend-ai` |
 | Agent B | `web-seeker/` | `feat/seeker-web` |
 
-**不得跨目录修改。** 契约文件 `docs/contracts/` 双方只读。
+**不得跨目录修改。** 契约文件 `docs/03_接口文档.md` 双方只读。
 
 ## 开场必读顺序
 
 1. 本文件
-2. `docs/04_业务功能说明书.md`
-3. `docs/00_AgentB开发对接说明书.md`
-4. `docs/contracts/api.md`
+2. `docs/01_业务功能说明书.md`
+3. `docs/02_开发对接说明书.md`
+4. `docs/03_接口文档.md`
 5. `docs/PROGRESS.md` 最后 30 行
 
 ## 收尾必做
@@ -32,8 +32,8 @@ Web 前后端分离，Spring Boot 3.2 + Vue 3 + MySQL 8。
 - 后端：JDK 17、Spring Boot 3.2、MVC `SseEmitter`（不用 WebFlux）
 - 不引入 Spring AI / LangChain4j / Redis / 向量数据库
 - 大模型：DeepSeek `deepseek-flash`，Key 只从环境变量读取
-- 数据库：MySQL 8，表结构见 `sql/02_schema.sql`
-- 枚举值以 `contracts/api.md` §6.8 为准，不得增删
+- 数据库：MySQL 8，表结构见 `sql/schema.sql`
+- 枚举值以 `docs/03_接口文档.md` §19 为准，不得增删
 - **禁止把 API Key 写进代码、配置、日志、前端或 git**
 
 ## 提交规范
