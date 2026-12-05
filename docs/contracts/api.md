@@ -278,7 +278,7 @@ DELETE /api/resumes/{id}
 ```
 **响应 data**：`null`
 **副作用**：若删除的是默认简历，最新一份自动成为默认；已投递记录保留，但招聘方看到「该简历已被删除」占位
-**错误**：`1006` 存在 `IN_PROGRESS` 的面试引用该简历（提示「该简历有进行中的面试」）
+**错误**：`1006` 存在 `IN_PROGRESS` 的面试引用该简历（提示「该简历有进行中的面试」）；`1006` 简历处于 `PARSING` 状态
 
 ### 3.7 设为默认
 
@@ -330,6 +330,9 @@ POST /api/resumes/{id}/retry-parse
 
 `applicationStatus` 取值：`null` / `SUBMITTED` / `VIEWED` / `INVITED` / `REJECTED` / `WITHDRAWN`
 
+`expRequired` 取值：`不限` / `应届` / `1年以内` / `1-3年` / `3-5年` / `5年以上`
+`educationRequired` 取值：`不限` / `大专` / `本科` / `硕士` / `博士`
+
 ### 4.2 职位列表
 
 ```
@@ -370,6 +373,7 @@ POST /api/applications
 { "id": 21, "jobId": 3, "resumeId": 10, "status": "SUBMITTED", "createdAt": "..." }
 ```
 **错误**：`1010` 已投递过 / `1004` 职位不存在 / `1006` 简历不可用（未解析成功）
+> **再次投递规则**：若该 (职位, 求职者) 已有 `WITHDRAWN` 记录，则复用原记录，状态改回 `SUBMITTED`，`updatedAt` 更新，**不报 `1010`**。其余状态一律 `1010`。
 
 ### 5.2 我的投递
 
@@ -696,6 +700,8 @@ GET /api/reports/{id}
 ```
 **响应 data**：`Report`
 > `status=GENERATING` 时，除 `id/status` 外其余字段为 `null`。
+> **无授权时 `grants` 返回 `[]`，不返回 `null`。**
+> 面试记录已删除时返回 `1004`。
 
 ### 8.3 重试生成
 
