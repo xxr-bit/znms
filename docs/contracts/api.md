@@ -131,7 +131,7 @@ GET /api/privacy
 ```
 **响应 data**
 ```json
-{ "resumePublic": false, "allowReportView": false, "allowContactView": false }
+{ "resumePublic": false, "allowContactView": false }
 ```
 
 ### 2.5 更新隐私设置
@@ -586,7 +586,7 @@ data: {"code":1009,"message":"AI 服务异常"}
 
 | 字段 | 说明 |
 |---|---|
-| `action` | `FOLLOW_UP` 追问 / `NEXT` 下一题 / `SKIP` 跳过 |
+| `action` | `FOLLOW_UP` 追问 / `NEXT` 下一题 |
 | `finished` | `true` 表示面试已结束，前端跳转报告 |
 | `currentSeq` | 当前进度 |
 
@@ -732,7 +732,7 @@ POST /api/reports/{id}/grants
 { "companyIds": [1, 2] }
 ```
 **响应 data**：更新后的 `grants` 数组
-**错误**：`1006` 全局「允许查看报告」未开启
+**说明**：报告无全局开关，授权即可见，撤销即不可见。
 
 ### 8.6 撤销授权
 

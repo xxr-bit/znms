@@ -98,7 +98,6 @@ CREATE TABLE seeker_profile (
 CREATE TABLE seeker_privacy (
   user_id            BIGINT UNSIGNED NOT NULL,
   resume_public      TINYINT(1)      NOT NULL DEFAULT 0,
-  allow_report_view  TINYINT(1)      NOT NULL DEFAULT 0,
   allow_contact_view TINYINT(1)      NOT NULL DEFAULT 0,
   updated_at         DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   PRIMARY KEY (user_id)
@@ -339,7 +338,7 @@ CREATE TABLE interview_question (
   dimension       VARCHAR(30)     NULL,
   follow_up_count TINYINT UNSIGNED NOT NULL DEFAULT 0,
   status          VARCHAR(20)     NOT NULL DEFAULT 'ASKED'
-                  COMMENT 'ASKED/ANSWERED/SKIPPED',
+                  COMMENT 'ASKED/ANSWERED',
   created_at      DATETIME        NOT NULL DEFAULT CURRENT_TIMESTAMP,
   PRIMARY KEY (id),
   UNIQUE KEY uk_session_seq (session_id, seq_no)

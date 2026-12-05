@@ -54,3 +54,17 @@
 - 契约问题：无
 - 阻塞：无
 - 下一步：Agent A 搭建 `server/` 骨架；Agent B 搭建 `web-seeker/` 骨架
+---
+
+## 2026-12-05 · Agent A（开发减负 v1.3）
+
+- 简化（只砍高成本低收益的机制，细节全部保留）：
+  - 面试动作 `SKIP` 删除 → 只剩 `FOLLOW_UP` / `NEXT`；结束条件仅「题数用尽 / 用户提前结束」
+  - 隐私开关 3 → 2，删除 `allowReportView` 总闸；报告可见只由 `report_grant` 决定
+  - `questionStatus` 删除 `SKIPPED`
+- 新增 §12 可实现性评估：14 项能力逐项给出实现方式、难度与兜底
+- 结论：无「开发不出来」的项；仅 SSE 部署缓冲、PDF 文本提取两处需提前验证，均有兜底
+- 契约 v1.3：`done.action` 两值；`/api/privacy` 两字段；grants 去掉总闸错误
+- 契约问题：无
+- 阻塞：无
+- 下一步：Agent A 搭建 `server/` 骨架；Agent B 搭建 `web-seeker/` 骨架
