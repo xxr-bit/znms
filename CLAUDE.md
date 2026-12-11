@@ -9,8 +9,8 @@ Web 前后端分离，Spring Boot 3.2 + Vue 3 + MySQL 8。
 
 | Agent | 目录 | 分支 |
 |---|---|---|
-| Agent A | `server/` `web-admin/` `sql/` `deploy/` | `feat/backend-ai` |
-| Agent B | `web-seeker/` | `feat/seeker-web` |
+| Agent A | `server/` `sql/` `deploy/` | `feat/backend-ai` |
+| Agent B | `web-seeker/` `web-admin/` | `feat/seeker-web` |
 
 **不得跨目录修改。** 契约文件 `docs/03_接口文档.md` 双方只读。
 
