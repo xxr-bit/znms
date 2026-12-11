@@ -259,3 +259,26 @@
 - 契约问题：无
 - 阻塞：无
 - 下一步：职位 + 投递 + 匹配接口
+
+---
+
+## 2026-12-11 · Agent B（第三阶段 · B 方案）
+
+- 方案：本机 8080 不可达（`/api/jobs`、`/api/jobs/1`、`/api/match` 均 `000`），只做面试配置页，未实现面试对话与报告页
+- 完成：
+  - `/app/interviews/new`：简历选择（只列 `SUCCESS`，默认选 `isDefault`）、职位选择或自定义 JD、URL `?jobId=3` 自动选中并带出 JD
+  - 面试类型 TECH / HR / MIXED、难度 JUNIOR / MID / SENIOR、题数 5 / 8 / 10
+  - 今日剩余次数展示；无可用简历、配额为 0、未选职位且未填 JD 时禁用并显示原因
+  - 提交 `POST /api/interviews` → 拿 `id` → 跳 `/app/interviews/{id}`（当前为占位页，按约定未实现对话）
+  - 处理 `1005` / `1006` / `1009`；加载态 / 空态 / 错误态齐全
+  - 本机临时 mock 验证（mock 未提交，不在 git 中）
+- 对接接口：
+  - `GET /api/resumes`
+  - `GET /api/jobs`
+  - `GET /api/jobs/{id}`
+  - `GET /api/dashboard`
+  - `POST /api/interviews`
+- 契约问题：无
+- 阻塞：无
+  - 8080 不可达，未做真联调；等 A 的后端可访问后补一次真实创建面试验证。
+- 下一步：等 SSE / 报告接口就绪后实现面试对话与评估报告
