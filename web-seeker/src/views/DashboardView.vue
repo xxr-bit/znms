@@ -77,6 +77,18 @@
           </router-link>
           <p class="stat-foot">接受后按隐私设置展示联系方式</p>
         </article>
+
+        <article class="stat-card card">
+          <div class="stat-head">
+            <span>未读通知</span>
+            <el-icon><Bell /></el-icon>
+          </div>
+          <div class="stat-value">
+            {{ data.unreadNotifications }}
+            <small>条</small>
+          </div>
+          <p class="stat-foot">点击顶栏铃铛查看最近通知</p>
+        </article>
       </section>
 
       <section class="quick-grid">
@@ -202,6 +214,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import {
   ArrowRight,
+  Bell,
   BellFilled,
   DataAnalysis,
   Document,
@@ -317,7 +330,7 @@ onMounted(load)
 
 .stats-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 16px;
 }
 

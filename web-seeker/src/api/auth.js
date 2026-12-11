@@ -15,3 +15,7 @@ export function logout() {
 export function fetchMe() {
   return request.get('/auth/me')
 }
+
+export function changePassword(payload) {
+  return request.put('/account/password', payload)
+}

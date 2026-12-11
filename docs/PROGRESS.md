@@ -351,3 +351,30 @@
 - 契约问题：无
 - 阻塞：无
 - 下一步：面试模块（创建场次/出题/SSE/报告）
+
+---
+
+## 2026-12-11 · Agent B（第五阶段 · A 方案：设置 / 通知 / 工作台）
+
+- 后端状态：此前 [契约] 里的 `dashboard`、`notifications`、`profile`、`privacy`、`interviews`、`invitations` 已全部上线（带 token `code=0`），本条关闭此前 500 问题
+- 完成真联调：
+  - 设置：个人档案 GET/PUT 真数据；城市改「青岛」保存成功，已改回「济南」
+  - 隐私：GET + 开关立即 PUT；`resumePublic` 关→开、`allowContactView` 开→关均成功，最终恢复 `resumePublic=true`、`allowContactView=false`
+  - 修改密码：表单校验 + `PUT /api/account/password` 已接线；接口当前仍 `5000`，成功后的清 token 跳登录逻辑已实现，待 A 上线后补测
+  - 通知面板：unread-count 60 秒轮询（失败静默）、最近 10 条真数据、单条已读 / 全部已读、按 `bizType` 跳转
+  - 工作台：真实 quota 0/2 面试、3/5 解析、0 邀约、0 未读通知；新增「未读通知」卡片；最近面试空态
+  - 记录中心：面试历史 / 邀约收件箱空态真实渲染；投递记录保持可用
+- 新增 / 调整：
+  - `SettingsView` 接入 `GET/PUT /api/profile`、`GET/PUT /api/privacy`、`PUT /api/account/password`
+  - `DashboardView` 增加「未读通知」统计卡
+  - `AppLayout` 通知面板增加加载失败错误态与重试
+  - `request.js` 支持 `silent` 配置，unread-count 轮询失败不再刷 Toast
+- 对接接口：
+  - `GET/PUT /api/profile`
+  - `GET/PUT /api/privacy`
+  - `PUT /api/account/password`（当前 5000）
+  - `GET /api/notifications/unread-count`、`GET /api/notifications`、`PUT /api/notifications/{id}/read`、`PUT /api/notifications/read-all`
+  - `GET /api/dashboard`
+  - `GET /api/interviews`、`GET /api/invitations`
+- [契约] / 阻塞：`PUT /api/account/password` 仍返回 `5000`（未实现），修改密码成功路径无法联调；前端已按 03 接线，接口上线后即可验证
+- 下一步：A 上线改密接口后补测「改密 → 清 token → 新密码登录」；再等 SSE / 报告接口

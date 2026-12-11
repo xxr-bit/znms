@@ -73,6 +73,12 @@
               </div>
 
               <div v-if="notificationsLoading" class="notify-placeholder">加载中…</div>
+              <div v-else-if="notificationsError" class="notify-placeholder">
+                通知加载失败
+                <el-button link type="primary" size="small" @click="loadNotifications">
+                  重试
+                </el-button>
+              </div>
               <div v-else-if="!notifications.length" class="notify-placeholder">暂无通知</div>
               <div v-else class="notify-list">
                 <button
@@ -161,6 +167,7 @@ const menus = [
 const panelVisible = ref(false)
 const notifications = ref([])
 const notificationsLoading = ref(false)
+const notificationsError = ref(false)
 let unreadTimer = null
 
 const pageTitle = computed(() => route.meta.title || '智面')
@@ -174,10 +181,14 @@ const activeMenu = computed(() => {
 
 async function loadNotifications() {
   notificationsLoading.value = true
+  notificationsError.value = false
   try {
     const data = await listNotifications({ page: 1, size: 10 })
     notifications.value = data?.list || []
     await notificationStore.fetchUnread()
+  } catch {
+    notifications.value = []
+    notificationsError.value = true
   } finally {
     notificationsLoading.value = false
   }
