@@ -327,3 +327,27 @@
 - 说明：职位、投递、匹配、简历接口均正常；以上 5 个接口需要 A 查后端异常栈（traceId 已在前端提示中展示）。
 - 阻塞：无（不影响本轮 A 方案主链路验收）
 - 下一步：等 A 修复后补测
+
+---
+
+## 2026-12-11 · Agent A（职位 + 投递 + 匹配后端完成）
+
+- 新增 `job` / `match` 模块：
+  - `GET /api/jobs`：分页 + keyword（标题或技能）/city/expRequired 筛选，只返回 ONLINE，带 applied 与 applicationStatus
+  - `GET /api/jobs/{id}`：详情（JD、人数、技能、已投递状态），浏览数 +1
+  - `POST /api/applications`：校验职位在线 + 简历归属且 SUCCESS + 重复投递 1010；撤回后重投复用原记录；写入规则匹配分；通知招聘方
+  - `GET /api/applications`：分页 + 状态筛选
+  - `PUT /api/applications/{id}/withdraw`：仅 SUBMITTED/VIEWED 可撤回
+  - `POST /api/match`：AI 四维评分（技能 40/经验 25/学历 15/项目 20），后端重算总分
+  - `GET /api/match/{id}`
+- 规则匹配（管理端/投递用）：技能 70 + 经验 15 + 学历 15
+- 新增 `sql/seed_demo.sql`：2 家企业 + 4 个职位 + 13 条技能要求（幂等）
+- 实测结果：
+  - 职位列表 total=4，keyword=Java 命中 1 条
+  - 投递成功 matchScore=42；重复投递 1010；撤回后重投复用 id=1
+  - 职位列表 applied 标记正确
+  - AI 匹配：四维分 + 命中/差距/建议正常，createdAt 已回填
+- 修复：`match_result` 插入后未回查导致 createdAt 为 null
+- 契约问题：无
+- 阻塞：无
+- 下一步：面试模块（创建场次/出题/SSE/报告）
