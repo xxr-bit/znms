@@ -310,3 +310,16 @@
 - 契约问题：无
 - 阻塞：无
 - 下一步：管理端第二批（超管：账户/审核/审计/配置）
+---
+
+## 2026-12-11 · Agent A（招聘方注册 + 超管账号）
+
+- 新增 `POST /api/auth/register/recruiter`：创建企业（PENDING）+ 招聘方账户（PENDING）+ recruiter_profile，返回 token
+- 新增超管账号：`admin / abc12345`（role=ADMIN，ACTIVE）
+- 实测：
+  - 招聘方注册成功（recruiter02 / 新星网络，PENDING）
+  - PENDING 招聘方可登录，访问 `/api/admin/jobs` 返回 `1014`，`/api/admin/company` 可查看
+- 现有测试账号：`testuser01`（求职者）、`testuser02`（求职者）、`recruiter01`（招聘方/星海科技/已审核）、`recruiter02`（招聘方/新星网络/待审核）、`admin`（超管），密码均 `abc12345`
+- 契约问题：无
+- 阻塞：无
+- 下一步：管理端第二批（超管 9 接口）

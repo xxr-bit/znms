@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.zhimian.common.BizException;
 import com.zhimian.common.ErrorCode;
 import com.zhimian.security.JwtUtil;
+import com.zhimian.user.dto.RecruiterRegisterRequest;
 import io.jsonwebtoken.Claims;
 import com.zhimian.user.dto.AuthResponse;
 import com.zhimian.user.dto.LoginRequest;
@@ -12,6 +13,7 @@ import com.zhimian.user.dto.RegisterRequest;
 import com.zhimian.user.dto.UserVO;
 import com.zhimian.user.entity.SysUser;
 import com.zhimian.user.mapper.SysUserMapper;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,11 +29,13 @@ public class AuthService {
 
     private final SysUserMapper userMapper;
     private final JwtUtil jwtUtil;
+    private final JdbcTemplate jdbcTemplate;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    public AuthService(SysUserMapper userMapper, JwtUtil jwtUtil) {
+    public AuthService(SysUserMapper userMapper, JwtUtil jwtUtil, JdbcTemplate jdbcTemplate) {
         this.userMapper = userMapper;
         this.jwtUtil = jwtUtil;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     @Transactional
@@ -131,6 +135,51 @@ public class AuthService {
             throw new BizException(ErrorCode.UNAUTHORIZED, "登录已失效，请重新登录");
         }
         return userId;
+    }
+
+    @Transactional
+    public AuthResponse registerRecruiter(RecruiterRegisterRequest req) {
+        if (existsByUsername(req.getUsername())) {
+            throw new BizException(ErrorCode.DUPLICATE, "用户名已存在");
+        }
+        if (existsByEmail(req.getEmail())) {
+            throw new BizException(ErrorCode.DUPLICATE, "邮箱已存在");
+        }
+
+        Long companyExists = jdbcTemplate.queryForObject(
+                "SELECT COUNT(*) FROM company WHERE name=? AND deleted_at IS NULL",
+                Long.class, req.getCompanyName().trim());
+        if (companyExists != null && companyExists > 0) {
+            throw new BizException(ErrorCode.DUPLICATE, "企业名称已存在");
+        }
+
+        jdbcTemplate.update(
+                "INSERT INTO company(name, industry, city, description, audit_status) VALUES(?,?,?,?,?)",
+                req.getCompanyName().trim(), req.getIndustry(), req.getCity(),
+                req.getCompanyDescription(), "PENDING");
+        Long companyId = jdbcTemplate.queryForObject(
+                "SELECT id FROM company WHERE name=? ORDER BY id DESC LIMIT 1",
+                Long.class, req.getCompanyName().trim());
+
+        SysUser user = new SysUser();
+        user.setUsername(req.getUsername());
+        user.setEmail(req.getEmail());
+        user.setPhone(req.getPhone());
+        user.setRealName(req.getRealName());
+        user.setPasswordHash(encoder.encode(req.getPassword()));
+        user.setRole("RECRUITER");
+        user.setStatus("PENDING");
+        user.setLoginFailCount(0);
+        user.setTokenVersion(1);
+        userMapper.insert(user);
+
+        jdbcTemplate.update(
+                "INSERT INTO recruiter_profile(user_id, company_id, real_name, position_title, phone) "
+                        + "VALUES(?,?,?,?,?)",
+                user.getId(), companyId, req.getRealName(), "HR", req.getPhone());
+
+        SysUser saved = userMapper.selectById(user.getId());
+        return buildAuth(saved != null ? saved : user);
     }
 
     @Transactional
