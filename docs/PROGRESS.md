@@ -403,7 +403,6 @@
 - 契约问题：无（此前 5000 已关闭）
 - 阻塞：无
 - 下一步：面试模块（创建场次 / 出题 / SSE / 报告）
-
 ---
 
 ## 2026-12-11 · Agent B（第六阶段 · B 方案：面试对话 + 评估报告）
@@ -434,3 +433,30 @@
   - `POST /api/reports/{id}/grants`、`DELETE /api/reports/{id}/grants/{companyId}`
 - [契约] / 阻塞：面试与报告接口仍返回 `5000`，真实联调待 A 上线；mock 仅本地
 - 下一步：A 上线面试/报告接口后真联调，重点验证 SSE 部署缓冲、`finished` 后的 `reportId`、报告授权与撤销
+
+---
+
+## 2026-12-11 · Agent A（面试 + 报告模块完成）
+
+- 新增面试模块：
+  - `POST /api/interviews`：校验简历/职位/JD/题数、扣面试配额、AI 生成题目计划、落库题目与第 1 题消息（实测约 4.3 秒）
+  - `GET /api/interviews/{id}`、`GET /{id}/messages`
+  - `POST /{id}/answers`：落库作答 → AI 追问判定（后端二次判定覆盖）→ 追问或下一题；题数用尽自动结束
+  - `GET /{id}/stream`（SSE）：支持 `afterSeq` 增量拉取、15 秒等待、`token/done/error` 事件
+  - `POST /{id}/finish`：结束并同步创建报告记录
+  - `DELETE /{id}`：软删除并撤销所有授权
+- 新增报告模块：
+  - 异步生成五维评分 + 逐题点评，状态 `GENERATING → SUCCESS / FAILED`
+  - `GET /api/reports/{id}`、`POST /{id}/retry`
+  - 授权：`GET /api/companies/visible`、`GET/POST /api/reports/{id}/grants`、`DELETE /{id}/grants/{companyId}`
+- 实测：
+  - 创建面试 4.3s；首题正确；短回答触发追问 1016ms；长回答进入下一题
+  - SSE 逐字推送 + done 事件（action/currentSeq/finished）正确
+  - 提前结束返回 reportId；报告约 6 秒生成 SUCCESS，五维分与逐题点评正常
+  - 授权 → 报告 grants 显示 ACTIVE → 撤销变 REVOKED；对成功报告重试 1006
+- 修复两处：
+  - 报告逐题点评题号错位：改为按题分组、显式标注【第N题】并只评估已作答题
+  - 异步报告任务在事务提交前启动读不到状态：改为 afterCommit 后投递
+- 契约：03 v2.3 增加 SSE `afterSeq`；02 v1.6 同步说明
+- 阻塞：无
+- 下一步：管理端（企业/职位/人才库/邀约/超管）

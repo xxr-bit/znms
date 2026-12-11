@@ -5,6 +5,7 @@ import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
 import com.zhimian.common.BizException;
 import com.zhimian.common.ErrorCode;
 import com.zhimian.security.JwtUtil;
+import io.jsonwebtoken.Claims;
 import com.zhimian.user.dto.AuthResponse;
 import com.zhimian.user.dto.LoginRequest;
 import com.zhimian.user.dto.RegisterRequest;
@@ -98,6 +99,38 @@ public class AuthService {
         user.setLoginFailCount(0);
         user.setLastLoginAt(now);
         return buildAuth(user);
+    }
+
+    /**
+     * 供 SSE 等无法携带请求头的场景使用：从 token 解析并校验用户。
+     */
+    public Long authenticate(String token) {
+        Claims claims;
+        try {
+            claims = jwtUtil.parse(token);
+        } catch (Exception e) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
+        Long userId;
+        Integer tokenVersion;
+        try {
+            userId = Long.parseLong(claims.getSubject());
+            tokenVersion = claims.get("tv", Integer.class);
+        } catch (Exception e) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
+        SysUser user = userMapper.selectById(userId);
+        if (user == null || user.getDeletedAt() != null) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
+        if (!"ACTIVE".equals(user.getStatus()) && !"PENDING".equals(user.getStatus())) {
+            throw new BizException(ErrorCode.BANNED);
+        }
+        if (tokenVersion == null || user.getTokenVersion() == null
+                || !tokenVersion.equals(user.getTokenVersion())) {
+            throw new BizException(ErrorCode.UNAUTHORIZED, "登录已失效，请重新登录");
+        }
+        return userId;
     }
 
     @Transactional
