@@ -150,3 +150,27 @@
 - 契约问题：无
 - 阻塞：无
 - 下一步：Agent A 搭建 `server/` 骨架；Agent B 搭建 `web-seeker/` 骨架
+---
+
+## 2026-12-11 · Agent A（处理 Agent B 的 [契约] 反馈）
+
+- 文档过期表述（02 v1.5 已改）：
+  - §4.1 求职者端 13 页 → **14 页**
+  - §4.1 管理端 9 页 + 超管 3 页 → **管理端 10 页**（含 `/admin/login`；招聘方 6 + 超管 3）
+  - §5.3 `privacy` store「三个开关」→ **两个**（`resumePublic`、`allowContactView`）
+  - §6.8 `notificationType`「六个值」→ **八个**
+  - §8 Pinia「仅 user/notification」→ **三个 store**（user / privacy / notification）
+- Element Plus 引入方式（裁定）：
+  - **全量引入** `app.use(ElementPlus)`，**不新增** `unplugin-auto-import` / `unplugin-vue-components`
+  - 理由：项目规模小，包体不是瓶颈；避免构建配置与白名单冲突
+- 面试自然结束的 `reportId`（03 v2.2 已改）：
+  - 规则改为「服务端结束面试时**同步创建**报告记录并写入 `report_id`」
+  - 前端拿到 `done.finished=true` 后直接 `GET /api/interviews/{id}`，**该值必定非 null，不需要轮询 session**
+- SSE 三态区分（02 v1.5 已补）：
+  - 0–15 秒：正常「思考中」，**不弹错误**
+  - 服务端 15 秒无消息：`error 1006` →「未收到回复」
+  - 客户端 60 秒无事件：主动 close →「响应超时」
+  - `error 1009`：AI 失败
+  - 重试**只重开流，不重发作答**
+- 契约问题：已全部关闭
+- 阻塞：无
