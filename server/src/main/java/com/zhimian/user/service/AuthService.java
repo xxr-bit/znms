@@ -1,0 +1,129 @@
+package com.zhimian.user.service;
+
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
+import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.zhimian.common.BizException;
+import com.zhimian.common.ErrorCode;
+import com.zhimian.security.JwtUtil;
+import com.zhimian.user.dto.AuthResponse;
+import com.zhimian.user.dto.LoginRequest;
+import com.zhimian.user.dto.RegisterRequest;
+import com.zhimian.user.dto.UserVO;
+import com.zhimian.user.entity.SysUser;
+import com.zhimian.user.mapper.SysUserMapper;
+import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.Duration;
+import java.time.LocalDateTime;
+
+@Service
+public class AuthService {
+
+    private static final int MAX_FAIL = 5;
+    private static final int LOCK_MINUTES = 15;
+
+    private final SysUserMapper userMapper;
+    private final JwtUtil jwtUtil;
+    private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
+
+    public AuthService(SysUserMapper userMapper, JwtUtil jwtUtil) {
+        this.userMapper = userMapper;
+        this.jwtUtil = jwtUtil;
+    }
+
+    @Transactional
+    public AuthResponse register(RegisterRequest req) {
+        if (existsByUsername(req.getUsername())) {
+            throw new BizException(ErrorCode.DUPLICATE, "用户名已存在");
+        }
+        if (existsByEmail(req.getEmail())) {
+            throw new BizException(ErrorCode.DUPLICATE, "邮箱已存在");
+        }
+
+        SysUser user = new SysUser();
+        user.setUsername(req.getUsername());
+        user.setEmail(req.getEmail());
+        user.setPasswordHash(encoder.encode(req.getPassword()));
+        user.setRole("SEEKER");
+        user.setStatus("ACTIVE");
+        user.setLoginFailCount(0);
+        user.setTokenVersion(1);
+        userMapper.insert(user);
+
+        return buildAuth(user);
+    }
+
+    @Transactional
+    public AuthResponse login(LoginRequest req) {
+        LambdaQueryWrapper<SysUser> qw = new LambdaQueryWrapper<SysUser>()
+                .isNull(SysUser::getDeletedAt)
+                .and(w -> w.eq(SysUser::getUsername, req.getAccount())
+                        .or()
+                        .eq(SysUser::getEmail, req.getAccount()));
+        SysUser user = userMapper.selectOne(qw);
+        if (user == null) {
+            throw new BizException(ErrorCode.BAD_CREDENTIALS);
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
+            long minutes = Duration.between(now, user.getLockedUntil()).toMinutes() + 1;
+            throw new BizException(ErrorCode.LOCKED, "账号已锁定，请 " + minutes + " 分钟后再试");
+        }
+        if ("BANNED".equals(user.getStatus())) {
+            throw new BizException(ErrorCode.BANNED);
+        }
+        if (!encoder.matches(req.getPassword(), user.getPasswordHash())) {
+            int fails = (user.getLoginFailCount() == null ? 0 : user.getLoginFailCount()) + 1;
+            LambdaUpdateWrapper<SysUser> uw = new LambdaUpdateWrapper<SysUser>()
+                    .eq(SysUser::getId, user.getId())
+                    .set(SysUser::getLoginFailCount, fails);
+            if (fails >= MAX_FAIL) {
+                uw.set(SysUser::getLockedUntil, now.plusMinutes(LOCK_MINUTES));
+            }
+            userMapper.update(null, uw);
+            throw new BizException(ErrorCode.BAD_CREDENTIALS);
+        }
+
+        userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+                .eq(SysUser::getId, user.getId())
+                .set(SysUser::getLoginFailCount, 0)
+                .set(SysUser::getLockedUntil, null)
+                .set(SysUser::getLastLoginAt, now));
+
+        user.setLoginFailCount(0);
+        user.setLastLoginAt(now);
+        return buildAuth(user);
+    }
+
+    public UserVO me(Long userId) {
+        SysUser user = userMapper.selectById(userId);
+        if (user == null || user.getDeletedAt() != null) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
+        return UserVO.of(user, true);
+    }
+
+    private AuthResponse buildAuth(SysUser user) {
+        String token = jwtUtil.generate(user.getId(), user.getRole(), user.getTokenVersion());
+        AuthResponse resp = new AuthResponse();
+        resp.setToken(token);
+        resp.setExpiresAt(LocalDateTime.now().plusHours(jwtUtil.getExpireHours()));
+        resp.setUser(UserVO.of(user, true));
+        return resp;
+    }
+
+    private boolean existsByUsername(String username) {
+        return userMapper.selectCount(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getUsername, username)
+                .isNull(SysUser::getDeletedAt)) > 0;
+    }
+
+    private boolean existsByEmail(String email) {
+        return userMapper.selectCount(new LambdaQueryWrapper<SysUser>()
+                .eq(SysUser::getEmail, email)
+                .isNull(SysUser::getDeletedAt)) > 0;
+    }
+}
