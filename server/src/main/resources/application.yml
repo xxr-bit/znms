@@ -34,6 +34,10 @@ zhimian:
   upload:
     dir: ${UPLOAD_DIR:./uploads}
     max-mb: ${UPLOAD_MAX_MB:10}
+  ai:
+    base-url: ${DEEPSEEK_BASE_URL:https://api.deepseek.com}
+    api-key: ${DEEPSEEK_API_KEY:}
+    model: ${DEEPSEEK_MODEL:deepseek-flash}
 
 logging:
   level:
