@@ -6,6 +6,8 @@ import com.zhimian.invitation.dto.InvitationVO;
 import com.zhimian.invitation.service.InvitationQueryService;
 import com.zhimian.security.UserContext;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -29,5 +31,17 @@ public class InvitationController {
         int safePage = Math.max(page, 1);
         return ApiResponse.ok(invitationQueryService.list(
                 UserContext.requireUserId(), safePage, safeSize, status));
+    }
+
+    @PutMapping("/{id}/accept")
+    public ApiResponse<Void> accept(@PathVariable Long id) {
+        invitationQueryService.accept(UserContext.requireUserId(), id);
+        return ApiResponse.ok();
+    }
+
+    @PutMapping("/{id}/reject")
+    public ApiResponse<Void> reject(@PathVariable Long id) {
+        invitationQueryService.reject(UserContext.requireUserId(), id);
+        return ApiResponse.ok();
     }
 }
