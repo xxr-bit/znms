@@ -491,3 +491,43 @@
 - 阻塞：无
   - 备注：联调中偶发 502/超时（非面试主链路），重试后正常
 - 下一步：最终 QA / 管理端联调
+
+---
+
+## 2026-12-11 · Agent B（第八阶段 · 管理端 B 方案）
+
+- 同步：`461c41a`，CLAUDE.md 已更新归属：Agent B 负责 `web-seeker/` + `web-admin/`
+- 探测：`/api/admin/dashboard`、`/api/admin/company`、`/api/admin/jobs`、`/api/admin/talent` 均 `5000`；`POST /api/auth/register/recruiter` 也 `5000`，按 B 方案先做 UI + 本地 mock
+- 新增 `web-admin/`：
+  - Vue 3 + Vite + JavaScript + Element Plus 全量引入 + Pinia + Vue Router 4 + ECharts 5 + axios + sass + dayjs
+  - 端口 5174，`/api` 默认代理 `172.20.10.11:8080`，支持 `VITE_API_TARGET` 覆盖
+  - 设计令牌复用 `web-seeker/src/styles/variables.scss`
+- 10 个页面：
+  - `/admin/login`：招聘方/超管登录，SEEKER 拒绝；PENDING 招聘方跳企业资料
+  - `/admin/dashboard`：5 项汇总 + 角色快捷入口
+  - `/admin/company`：企业资料 GET/PUT；审核中/驳回仅允许改名称；驳回原因展示
+  - `/admin/jobs`：列表/状态筛选/分页；新建/编辑/上下架/删除；技能标签 ≤15；职位投递抽屉
+  - `/admin/talent`：目标岗位/年限/学历/技能/匹配区间/关键词/只看已投递；排序；规则匹配说明
+  - `/admin/talent/:seekerId`：基本信息、联系方式打码、简历五板块只读、规则匹配（标注非 AI）、报告摘要雷达、发起邀约
+  - `/admin/invitations`：状态/职位筛选、有效期、撤销 PENDING
+  - `/admin/users`：角色/状态/关键词筛选；封禁/解封、角色调整（转招聘方选企业）、临时密码仅显示一次
+  - `/admin/companies`：审核状态筛选；通过/驳回（驳回必填原因）
+  - `/admin/audit`：类型/操作人/时间区间筛选；展开详情 JSON
+  - 角色菜单：招聘方 5 项、超管 4 项；企业未审核时仅显示企业资料并提示
+- 本地 mock 验证：招聘方/超管登录、主页、人才库、候选人详情、审计日志、职位/企业/邀约/用户/企业审核页面均正常；企业 PENDING 限制状态正常
+- 对接接口（当前 5000，待 A 上线）：
+  - `GET /api/admin/dashboard`、`GET/PUT /api/admin/company`
+  - `GET/POST /api/admin/jobs`、`GET/PUT/DELETE /api/admin/jobs/{id}`、`PUT /{id}/status`、`GET /{id}/applications`
+  - `GET /api/admin/talent`、`GET /api/admin/talent/{seekerId}`
+  - `GET/POST /api/admin/invitations`、`PUT /{id}/cancel`
+  - `GET /api/admin/users`、`PUT /{id}/status`、`PUT /{id}/role`、`POST /{id}/reset-password`
+  - `GET /api/admin/companies`、`PUT /{id}/audit`
+  - `GET /api/admin/audit/logs`
+- [契约] / 阻塞：
+  - 管理端 25 个接口当前均未上线（`5000`）
+  - 招聘方注册接口 `5000`，无法创建真实招聘方账号；企业审核也没有超管账号可用
+  - 需要 A 上线管理端接口，并提供已审核的招聘方测试账号、超管账号（或初始化脚本）
+- 顺手补测未完成：
+  - 自然结束：`testuser01` 今日面试配额已 `2/2`，无额外配额跑完整 5 题
+  - 报告 `GENERATING` / `FAILED`：真实报告约 6 秒内 `SUCCESS`，且无失败报告可造
+- 下一步：A 上线管理端接口并给测试账号后真联调；配额重置后补测自然结束与报告状态
