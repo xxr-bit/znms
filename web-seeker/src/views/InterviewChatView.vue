@@ -146,6 +146,8 @@ const streamError = ref('')
 
 const streaming = ref({ active: false, content: '' })
 const messagesRef = ref(null)
+const lastSeq = ref(0)
+const refreshing = ref(false)
 
 let eventSource = null
 let thinkingTimer = null
@@ -173,7 +175,8 @@ const canInput = computed(
     !waiting.value &&
     !streaming.value.active &&
     !streamError.value &&
-    !submitting.value,
+    !submitting.value &&
+    !refreshing.value,
 )
 
 const canSend = computed(
@@ -183,6 +186,7 @@ const canSend = computed(
 const inputHint = computed(() => {
   if (streamError.value) return '连接异常，请先重试'
   if (waiting.value || streaming.value.active) return '面试官正在思考…'
+  if (refreshing.value) return '正在同步消息…'
   if (submitting.value) return '正在提交回答…'
   return 'Enter 发送 / Shift+Enter 换行'
 })
@@ -202,6 +206,28 @@ function scrollToBottom() {
     const el = messagesRef.value
     if (el) el.scrollTop = el.scrollHeight
   })
+}
+
+function updateLastSeq(list) {
+  const seqs = (list || [])
+    .map((item) => Number(item.seqNo))
+    .filter((seq) => Number.isFinite(seq))
+  if (seqs.length) {
+    lastSeq.value = Math.max(lastSeq.value, ...seqs)
+  }
+}
+
+async function refreshHistory() {
+  try {
+    const data = await getInterviewMessages(interviewId)
+    if (data?.messages) {
+      messages.value = data.messages
+      updateLastSeq(data.messages)
+      scrollToBottom()
+    }
+  } catch {
+    // 同步失败时保留本地消息，下次流式仍使用已知 afterSeq
+  }
 }
 
 function clearTimers() {
@@ -279,7 +305,6 @@ async function handleDone(event) {
       content,
       isFollowUp: payload.action === 'FOLLOW_UP',
       createdAt: new Date().toISOString(),
-      seqNo: payload.currentSeq,
     })
   }
 
@@ -287,13 +312,11 @@ async function handleDone(event) {
     session.value.currentSeq = payload.currentSeq ?? session.value.currentSeq
   }
 
-  waiting.value = false
-  streamError.value = ''
   streaming.value.content = ''
-  scrollToBottom()
 
   if (payload.finished) {
     waiting.value = true
+    scrollToBottom()
     try {
       const latest = await getInterview(interviewId)
       if (latest?.reportId) {
@@ -304,7 +327,19 @@ async function handleDone(event) {
     } catch {
       setStreamFailure('面试已结束，但获取报告失败，请稍后在记录中心查看')
     }
+    return
   }
+
+  refreshing.value = true
+  try {
+    await refreshHistory()
+  } finally {
+    refreshing.value = false
+  }
+
+  waiting.value = false
+  streamError.value = ''
+  scrollToBottom()
 }
 
 function handleStreamErrorEvent(event) {
@@ -344,7 +379,7 @@ function openStream() {
   thinking.value = true
   streaming.value = { active: true, content: '' }
 
-  const es = new EventSource(buildStreamUrl(interviewId, getToken()))
+  const es = new EventSource(buildStreamUrl(interviewId, getToken(), lastSeq.value))
   eventSource = es
 
   es.addEventListener('token', handleToken)
@@ -424,6 +459,8 @@ async function load() {
 
     session.value = nextSession
     messages.value = data.messages || []
+    lastSeq.value = 0
+    updateLastSeq(messages.value)
     elapsedSeconds.value = Math.max(
       0,
       dayjs().diff(dayjs(nextSession.startedAt), 'second'),

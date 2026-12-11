@@ -28,6 +28,7 @@ export function deleteInterview(id) {
   return request.delete(`/interviews/${id}`)
 }
 
-export function buildStreamUrl(id, token) {
-  return `/api/interviews/${id}/stream?token=${encodeURIComponent(token)}`
+export function buildStreamUrl(id, token, afterSeq = 0) {
+  const seq = Number.isFinite(Number(afterSeq)) ? Math.max(0, Number(afterSeq)) : 0
+  return `/api/interviews/${id}/stream?token=${encodeURIComponent(token)}&afterSeq=${seq}`
 }

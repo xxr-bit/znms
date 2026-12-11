@@ -460,3 +460,34 @@
 - 契约：03 v2.3 增加 SSE `afterSeq`；02 v1.6 同步说明
 - 阻塞：无
 - 下一步：管理端（企业/职位/人才库/邀约/超管）
+
+---
+
+## 2026-12-11 · Agent B（第七阶段 · A 方案：面试与报告真联调）
+
+- 同步：`4a1f980`，已读 03 v2.3 / 02 v1.6 的 `afterSeq` 说明
+- 修改：
+  - `buildStreamUrl` 增加 `afterSeq`（默认 0）
+  - 面试对话维护 `lastSeq`，`done` 后刷新历史获取真实 `seqNo`；刷新/重连只拉增量，不重复渲染
+- 真联调：
+  - 面试配置页创建面试（约 4 秒）→ `/app/interviews/2`，第 1 题在历史中
+  - 短回答「我负责订单模块的接口开发。」→ `FOLLOW_UP`，题号 1 不变
+  - 长回答 → `NEXT`，题号 2；SSE URL 实测 `afterSeq=3`
+  - 刷新页面 → 历史完整恢复，最后一题未重复渲染
+  - 提前结束 → `reportId=2` → 报告 `SUCCESS`（64 分 / 合格，雷达、逐题、改进、推荐正常）
+  - 报告逐题点评 1 题，题号 1 与第 1 题文字一致（只评估已作答题）
+  - 授权「星海科技」→ `ACTIVE`；撤销 → `REVOKED`
+  - 记录中心：2 场面试；查看报告正常；删除面试 2 后 `GET /reports/2` 返回 `1004`
+  - 边界：第三次创建 → `1005`；SSE `afterSeq=9999` → 15 秒后 `1006`；改密后旧 token → `1002`；账号密码已恢复 `abc12345`
+  - 未走到：自然 `finished=true`（只答 2 题后提前结束，mock 已验证）；`GENERATING` / `FAILED` 真实状态（报告约 6 秒内 SUCCESS，mock 已验证）
+- 对接接口：
+  - `POST /api/interviews`、`GET /api/interviews/{id}`、`GET /api/interviews/{id}/messages`
+  - `GET /api/interviews/{id}/stream?token=&afterSeq=`
+  - `POST /api/interviews/{id}/answers`、`POST /api/interviews/{id}/finish`
+  - `GET /api/reports/{id}`、`POST /api/reports/{id}/retry`
+  - `GET /api/companies/visible`、`GET/POST /api/reports/{id}/grants`、`DELETE /api/reports/{id}/grants/{companyId}`
+  - `GET /api/interviews`、`DELETE /api/interviews/{id}`
+- 契约问题：无；`afterSeq` 行为与 03 v2.3 一致
+- 阻塞：无
+  - 备注：联调中偶发 502/超时（非面试主链路），重试后正常
+- 下一步：最终 QA / 管理端联调
