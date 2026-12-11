@@ -567,3 +567,35 @@
 - 契约问题：无
 - 阻塞：无
 - 下一步：管理端第二批（超管 9 接口）
+
+---
+
+## 2026-12-11 · Agent B（第九阶段 · 管理端第一批真联调）
+
+- 同步：`876e03e`；第一批接口已上线，超管三组仍 `5000`
+- 登录真联调：
+  - `recruiter01` → `/admin/dashboard`，企业「星海科技」已审核
+  - `recruiter02` → `/admin/company`，企业「新星网络」PENDING，仅显示企业资料
+  - `testuser01` → 管理端拒绝「该账号为求职者账号，请前往求职者端登录」
+- 企业资料：真实 GET；修改简介保存成功并刷新可见，已恢复原文
+- 主页：真实 候选 1 / 在招 2 / 投递 2 / 邀约 2 / 已接受 1（联调期间创建了测试邀约，邀约数随后变 5）
+- 职位：真实列表 3 个；API 创建 → 编辑 → 上架（求职者端可见）→ 下架（不可见）→ 删除，全部通过；投递抽屉显示「张* / 42 分」
+- 人才库：真实 1 人；目标岗位 / 学历 / 技能 / 只看已投递 / 三种排序均 `code=0`；`jobId=1` 时 matchScore=42
+- 候选人详情 `/admin/talent/1?jobId=1`：
+  - `contactUnlocked=true`，手机 `13800001234`、邮箱明文
+  - 规则匹配 42 分（技能 25 / 经验 60 / 学历 100），标注「规则匹配，非 AI 评分」
+  - 报告摘要 68 分「合格」+ 五维雷达
+- 邀约：列表 2 条（ACCEPTED / REJECTED）；UI 发起新邀约 → `PENDING`（id=4）；UI 撤销 → `CANCELLED`
+  - 联调创建了 id=3/4/5 三条测试邀约，均已 CANCELLED；招聘方看板邀约数因此从 2 变 5
+- 招聘方注册：`/admin/login` 新增「企业注册」入口；UI 实测 `recruiter03 / B端注册测试企业` 注册成功 → 企业资料 PENDING，仅可改名称
+- 超管：`/api/admin/users`、`/api/admin/companies`、`/api/admin/audit/logs` 仍 `5000`；页面保持 UI + 本地 mock 验证，不阻塞
+- 自然结束补测：
+  - 新建面试 3，连续作答至第 5 题，后端自动置 `COMPLETED` 并生成报告 3（39 分 / 待提升），5 条逐题点评题号与文字一致
+  - **发现**：最后一题作答后后端不再推 `done.finished=true`，SSE 返回 `error 1006`；前端已改为收到 1006 时先查 session，若已结束且 `reportId` 非空则直接跳报告
+- 报告状态：真实报告生成快于 3 秒，未捕获 `GENERATING` 骨架屏；`FAILED` 未触发，二者保持 mock 验证结论
+- [契约]：
+  - `POST /api/admin/invitations` 的 `expectedTime` 传带时区 ISO（`+08:00`）会 `5000`；backend DTO 为 `LocalDateTime`。前端日期选择器已改为提交 `YYYY-MM-DDTHH:mm:ss`（无时区），接口可正常解析
+  - 同一接口创建成功响应里的 `createdAt` 为 `null`；列表接口正常返回
+  - 自然结束的 SSE 行为与 03 §9.5「done.finished=true」不一致（后端直接结束并返回 1006）；前端已兼容
+- 提交：`feat(admin): 管理端真联调`
+- 下一步：超管第二批接口上线后真联调；自然结束的 1006 兼容逻辑可再用完整 5 题复测

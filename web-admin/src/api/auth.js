@@ -11,3 +11,7 @@ export function logout() {
 export function fetchMe() {
   return request.get('/auth/me')
 }
+
+export function registerRecruiter(payload) {
+  return request.post('/auth/register/recruiter', payload)
+}

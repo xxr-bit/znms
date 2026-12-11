@@ -342,7 +342,7 @@ async function handleDone(event) {
   scrollToBottom()
 }
 
-function handleStreamErrorEvent(event) {
+async function handleStreamErrorEvent(event) {
   if (event.data == null) return
   let payload = {}
   try {
@@ -350,6 +350,19 @@ function handleStreamErrorEvent(event) {
   } catch {}
 
   if (payload.code === 1006) {
+    // 最后一题作答后后端可能直接结束场次，不再推送 done；先查 session
+    try {
+      const latest = await getInterview(interviewId)
+      if (latest?.status && latest.status !== 'IN_PROGRESS') {
+        closeStream()
+        if (latest.reportId) {
+          await router.replace(`/app/reports/${latest.reportId}`)
+          return
+        }
+      }
+    } catch {
+      // 查询失败则按普通 1006 处理
+    }
     setStreamFailure('未收到面试官回复，请重试')
   } else if (payload.code === 1009) {
     setStreamFailure('生成失败，请重试')
