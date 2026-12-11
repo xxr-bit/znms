@@ -52,7 +52,9 @@ public class AuthService {
         user.setTokenVersion(1);
         userMapper.insert(user);
 
-        return buildAuth(user);
+        // 重新查询以拿到数据库默认值（created_at 等）
+        SysUser saved = userMapper.selectById(user.getId());
+        return buildAuth(saved != null ? saved : user);
     }
 
     @Transactional
