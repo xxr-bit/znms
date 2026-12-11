@@ -174,3 +174,23 @@
   - 重试**只重开流，不重发作答**
 - 契约问题：已全部关闭
 - 阻塞：无
+---
+
+## 2026-12-11 · Agent A（M1 骨架跑通）
+
+- MySQL：`zhimian` 库已建，`sql/schema.sql` **首次实际执行成功**（33 表、8 条配置）
+- 服务：`zhimian-server-0.1.0.jar` 启动于 8080，启动耗时 3.0s
+- 已验证（curl 实测）：
+  - `POST /api/auth/register` → `code=0`，返回 token + user
+  - `POST /api/auth/login` → `code=0`
+  - `GET /api/auth/me` → 正确返回当前用户
+  - 重复注册 → `1010 用户名已存在`
+  - 错误密码 → `1012 账号或密码错误`
+  - 无 token 访问 → `1002 未登录或登录已失效`
+- 修复两处：
+  - `LocalDateTime` 序列化为 `2026-12-12T16:22:55+08:00`（新增 JacksonConfig）
+  - 注册响应 `createdAt` 由 null 改为数据库默认值
+- 未做：求职者档案/隐私行写入、招聘方注册、简历模块
+- 契约问题：无
+- 阻塞：无
+- 下一步：简历上传 + 解析（PDFBox/POI → DeepSeek 抽取）
