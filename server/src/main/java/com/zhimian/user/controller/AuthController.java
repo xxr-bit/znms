@@ -4,6 +4,7 @@ import com.zhimian.common.ApiResponse;
 import com.zhimian.security.UserContext;
 import com.zhimian.user.dto.AuthResponse;
 import com.zhimian.user.dto.LoginRequest;
+import com.zhimian.user.dto.RecruiterRegisterRequest;
 import com.zhimian.user.dto.RegisterRequest;
 import com.zhimian.user.dto.UserVO;
 import com.zhimian.user.service.AuthService;
@@ -27,6 +28,12 @@ public class AuthController {
     @PostMapping("/register")
     public ApiResponse<AuthResponse> register(@Valid @RequestBody RegisterRequest req) {
         return ApiResponse.ok(authService.register(req));
+    }
+
+    @PostMapping("/register/recruiter")
+    public ApiResponse<AuthResponse> registerRecruiter(
+            @Valid @RequestBody RecruiterRegisterRequest req) {
+        return ApiResponse.ok(authService.registerRecruiter(req));
     }
 
     @PostMapping("/login")

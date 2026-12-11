@@ -12,6 +12,7 @@ import com.zhimian.resume.mapper.ResumeSkillMapper;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 
@@ -48,10 +49,19 @@ public class RuleMatchService {
         this.resumeBasicMapper = resumeBasicMapper;
     }
 
+    public record Detail(int total, int skill, int experience, int education,
+                         List<String> hits, List<String> gaps) {
+    }
+
     /**
-     * 返回 0-100；职位没有必备技能时返回 null（不做规则匹配）。
+     * 职位没有必备技能或不存在时返回 null。
      */
     public Integer score(Long jobId, Long resumeId) {
+        Detail d = detail(jobId, resumeId);
+        return d == null ? null : d.total();
+    }
+
+    public Detail detail(Long jobId, Long resumeId) {
         Job job = jobMapper.selectById(jobId);
         if (job == null) {
             return null;
@@ -68,16 +78,24 @@ public class RuleMatchService {
                         .eq(ResumeSkill::getResumeId, resumeId))
                 .stream().map(s -> s.getSkillName() == null ? "" : s.getSkillName().toLowerCase()).toList();
 
-        long hit = required.stream().filter(own::contains).count();
-        int skill = (int) Math.round(hit * 100.0 / required.size());
+        List<String> hits = new ArrayList<>();
+        List<String> gaps = new ArrayList<>();
+        for (String r : required) {
+            if (own.contains(r)) {
+                hits.add(r);
+            } else {
+                gaps.add(r);
+            }
+        }
+
+        int skill = (int) Math.round(hits.size() * 100.0 / required.size());
 
         ResumeBasic basic = resumeBasicMapper.selectById(resumeId);
-        int exp = experienceScore(job.getExpRequired(),
-                basic == null ? null : basic.getYearsExp());
-        int edu = educationScore(job.getEducationRequired(),
-                basic == null ? null : basic.getEducationLevel());
+        int exp = experienceScore(job.getExpRequired(), basic == null ? null : basic.getYearsExp());
+        int edu = educationScore(job.getEducationRequired(), basic == null ? null : basic.getEducationLevel());
 
-        return (int) Math.round(skill * 0.70 + exp * 0.15 + edu * 0.15);
+        int total = (int) Math.round(skill * 0.70 + exp * 0.15 + edu * 0.15);
+        return new Detail(total, skill, exp, edu, hits, gaps);
     }
 
     private int experienceScore(String required, BigDecimal years) {
