@@ -236,3 +236,19 @@
 - 契约问题：无
 - 阻塞：无
 - 下一步：面试模块（创建场次/出题/SSE/报告）
+---
+
+## 2026-12-11 · Agent A（补齐 9 个轻量接口）
+
+- 新增：
+  - `GET/PUT /api/profile`：档案读取/更新（不存在则自动创建）
+  - `GET/PUT /api/privacy`：两个开关，默认 false
+  - `GET /api/dashboard`：hasResume、defaultResumeId、今日配额、最近 3 场面试、未读邀约/通知
+  - `GET /api/notifications`、`/unread-count`、`PUT /{id}/read`、`PUT /read-all`
+  - `GET /api/interviews`：面试历史分页（当前空列表，结构已就绪）
+  - `GET /api/invitations`：邀约分页（当前空列表）
+- 实测：profile 读写、privacy 读写、dashboard 聚合、通知 3 条列表、单条已读、全部已读、面试空分页、邀约空分页 全部正常
+- 修复：查询误用 `interview_session.report_id`（该列不存在），改为 `LEFT JOIN interview_report` 取 `r.id`
+- 契约问题：无（03 文档已同步说明报告通过 `session_id` 关联）
+- 阻塞：无
+- 下一步：面试模块（创建场次 / 出题 / SSE / 报告）
