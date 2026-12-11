@@ -100,6 +100,24 @@ public class AuthService {
         return buildAuth(user);
     }
 
+    @Transactional
+    public void changePassword(Long userId, String oldPassword, String newPassword) {
+        SysUser user = userMapper.selectById(userId);
+        if (user == null || user.getDeletedAt() != null) {
+            throw new BizException(ErrorCode.UNAUTHORIZED);
+        }
+        if (!encoder.matches(oldPassword, user.getPasswordHash())) {
+            throw new BizException(ErrorCode.PARAM_ERROR, "原密码错误");
+        }
+        if (oldPassword.equals(newPassword)) {
+            throw new BizException(ErrorCode.STATE_NOT_ALLOWED, "新密码不能与原密码相同");
+        }
+        userMapper.update(null, new LambdaUpdateWrapper<SysUser>()
+                .eq(SysUser::getId, userId)
+                .set(SysUser::getPasswordHash, encoder.encode(newPassword))
+                .setSql("token_version = token_version + 1"));
+    }
+
     public UserVO me(Long userId) {
         SysUser user = userMapper.selectById(userId);
         if (user == null || user.getDeletedAt() != null) {
