@@ -194,3 +194,26 @@
 - 契约问题：无
 - 阻塞：无
 - 下一步：简历上传 + 解析（PDFBox/POI → DeepSeek 抽取）
+
+---
+
+## 2026-12-11 · Agent B（第一阶段）
+
+- 完成：
+  - Vite + Vue 3 + JavaScript 工程骨架，Element Plus 全量引入，`/api` 代理 8080
+  - 路由与守卫、三个 Pinia store（user / privacy / notification）
+  - axios 统一封装：token、统一响应体、错误 message + traceId、401/1002/1011 清 token 跳登录
+  - 设计令牌 `src/styles/variables.scss` + 全局样式
+  - 页面：落地页、登录、注册、工作台、简历中心（上传 + 解析轮询 + 设默认 + 删除）、简历编辑（五个 Tab）
+  - 其余 8 个页面已建可访问占位路由，待后续实现
+  - `npm run dev`、`npm run build` 通过；1440×900 浏览器实测无白屏、控制台无报错
+- 对接接口：
+  - `POST /api/auth/register`、`POST /api/auth/login`、`GET /api/auth/me`
+  - `GET /api/resumes`、`POST /api/resumes/upload`、`GET /api/resumes/{id}`、`PUT /api/resumes/{id}`、`DELETE /api/resumes/{id}`
+  - `PUT /api/resumes/{id}/default`、`GET /api/resumes/{id}/status`、`POST /api/resumes/{id}/retry-parse`
+  - `GET /api/dashboard`、`GET /api/notifications`、`GET /api/notifications/unread-count`、`PUT /api/notifications/{id}/read`、`PUT /api/notifications/read-all`
+- 契约问题：无
+  - 备注：`echarts@5` 有 1 个 moderate XSS 安全公告；按 02 §8 固定 ECharts 5，报告页雷达图不使用 HTML tooltip。`vue-router` 已按 02 §8 固定 4.x。
+- 阻塞：无
+  - 本机未启动 MySQL / 8080 后端，联调使用临时 mock（未提交）；正式联调需 A 的 8080 服务或可访问地址。
+- 下一步：职位广场 + 职位详情 + 投递，然后匹配分析。
