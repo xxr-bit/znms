@@ -403,3 +403,34 @@
 - 契约问题：无（此前 5000 已关闭）
 - 阻塞：无
 - 下一步：面试模块（创建场次 / 出题 / SSE / 报告）
+
+---
+
+## 2026-12-11 · Agent B（第六阶段 · B 方案：面试对话 + 评估报告）
+
+- 方案：`POST /api/interviews`、`/interviews/{id}/messages`、`/reports/{id}`、`/companies/visible` 仍为 `5000`，按 B 方案完成前端 + 本地临时 mock 验证（mock 未提交）
+- 改密补测：`testuser01` `abc12345` → `abc12345x`（`code=0`）→ 旧 token `1002` → 新密码登录成功 → 改回 `abc12345`，全部通过
+- 面试对话 `/app/interviews/:id`：
+  - 历史消息恢复；最后一条是面试官时不空开流，最后一条是 CANDIDATE / 无消息时才开流，避免无意义 1006
+  - SSE：token 放 query、禁止自动重连、页面卸载 close；0–15 秒「思考中」、15 秒 1006「未收到回复」、60 秒「响应超时」、1009「生成失败」；重试只重开流
+  - `FOLLOW_UP` 题号不变；`NEXT` 题号 +1；`finished=true` → `GET /api/interviews/{id}` → `reportId` → 报告
+  - 作答 1–2000 字、Enter 发送 / Shift+Enter 换行；发送后禁用输入直到下一条消息完成
+  - 提前结束二次确认 → `POST /finish` → `reportId`
+  - 本地 mock 验证：FOLLOW_UP / NEXT / finished / 提前结束 全部通过
+- 评估报告 `/app/reports/:id`：
+  - `GENERATING` 2 秒轮询、最长 90 秒；`FAILED` 重试；`SUCCESS` 展示总分/等级/五维雷达/逐题点评/改进清单/推荐方向
+  - ECharts 5 雷达图，tooltip 关闭（不使用 HTML 拼接）；`@media print` 隐藏导航和按钮
+  - 授权弹窗：`GET /api/companies/visible`、多选 `POST /grants`、`DELETE /grants/{companyId}`；`grants` 空数组
+  - 本地 mock 验证：SUCCESS / GENERATING / FAILED / retry / grant / revoke 全部通过
+- QA：14 条路由在 1440×900 下无白屏、无 `console.error` / exception；1280×900 下无横向滚动；列表页加载/空/错误三态已覆盖
+  - 备注：ECharts 5.6 在 dev 下有一条 radar tick warning（非 error），不影响功能
+- 对接接口（当前 5000，待 A 上线）：
+  - `POST /api/interviews`
+  - `GET /api/interviews/{id}`、`GET /api/interviews/{id}/messages`
+  - `GET /api/interviews/{id}/stream?token=`
+  - `POST /api/interviews/{id}/answers`、`POST /api/interviews/{id}/finish`
+  - `GET /api/reports/{id}`、`POST /api/reports/{id}/retry`
+  - `GET /api/companies/visible`
+  - `POST /api/reports/{id}/grants`、`DELETE /api/reports/{id}/grants/{companyId}`
+- [契约] / 阻塞：面试与报告接口仍返回 `5000`，真实联调待 A 上线；mock 仅本地
+- 下一步：A 上线面试/报告接口后真联调，重点验证 SSE 部署缓冲、`finished` 后的 `reportId`、报告授权与撤销
