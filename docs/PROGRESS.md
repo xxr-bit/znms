@@ -282,3 +282,48 @@
 - 阻塞：无
   - 8080 不可达，未做真联调；等 A 的后端可访问后补一次真实创建面试验证。
 - 下一步：等 SSE / 报告接口就绪后实现面试对话与评估报告
+
+---
+
+## 2026-12-11 · Agent B（第四阶段 · A 方案真联调）
+
+- 后端：`http://172.20.10.11:8080`，`testuser01 / abc12345` 登录 `code=0`
+- 完成真联调：
+  - 职位广场：`keyword=Java`、`city=青岛`、`expRequired=应届` 结果均正确；`size=2` 分页 page1=[4,3]、page2=[2,1]，total=4
+  - 职位详情：JD 全文、技能标签、招聘人数正常；job 1/4 已投递，job 2/3 未投递
+  - 投递：job2 + resume2 成功 → 已投递；重复投递同职位 → `1010`；上传新 docx 后立即投递 → `1006`；记录中心撤回 job2 → `WITHDRAWN`；再次投递成功
+  - 匹配分析：job1 带入 JD → 35 分「低匹配」；纯手贴 JD → 25 分「低匹配」；四维分/命中/差距/建议正常
+  - 记录中心：投递记录 Tab 真数据可用，撤回成功；面试历史/邀约 Tab 因后端 5000 显示错误态
+- 新增：
+  - `RecordsView` 三 Tab（面试历史 / 投递记录 / 邀约收件箱），含撤回投递、再次投递闭环
+  - `JobDetail` 去掉按钮区重复的投递状态标签
+  - `GET /api/notifications/unread-count` 后台轮询改为静默失败，避免后端 500 反复刷 Toast
+- 对接接口：
+  - `GET /api/jobs`、`GET /api/jobs/{id}`
+  - `GET /api/resumes`、`POST /api/resumes/upload`（1006 测试）
+  - `POST /api/applications`、`GET /api/applications`、`PUT /api/applications/{id}/withdraw`
+  - `POST /api/match`
+  - `GET /api/interviews`、`GET /api/invitations`（当前 5000）
+  - `GET /api/dashboard`、`GET /api/notifications*`（当前 5000）
+- 契约问题：无；字段名、枚举、错误码 `1010/1006` 与 03 一致
+- 阻塞：无（职位 → 投递 → 匹配链路已跑通）
+- 下一步：A 修复下列 500 后补测通知 / 记录中心三 Tab / 面试配置；再等 SSE / 报告接口
+
+---
+
+## 2026-12-11 · Agent B（[契约] 后端 500 待 A 排查）
+
+- 现象：以下接口在 `172.20.10.11:8080` 均返回 `code=5000 服务端异常`：
+  - `GET /api/dashboard`
+  - `GET /api/notifications/unread-count`
+  - `GET /api/notifications?page=1&size=10`
+  - `GET /api/interviews?page=1&size=10`
+  - `GET /api/invitations?page=1&size=10`
+- 影响页面：
+  - 工作台（dashboard）
+  - 顶栏通知铃铛（unread-count）
+  - 记录中心「面试历史」「邀约收件箱」Tab
+  - 面试配置页（依赖 dashboard 的今日剩余次数）
+- 说明：职位、投递、匹配、简历接口均正常；以上 5 个接口需要 A 查后端异常栈（traceId 已在前端提示中展示）。
+- 阻塞：无（不影响本轮 A 方案主链路验收）
+- 下一步：等 A 修复后补测

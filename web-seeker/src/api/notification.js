@@ -5,7 +5,7 @@ export function listNotifications(params) {
 }
 
 export function getUnreadCount() {
-  return request.get('/notifications/unread-count')
+  return request.get('/notifications/unread-count', { silent: true })
 }
 
 export function markNotificationRead(id) {

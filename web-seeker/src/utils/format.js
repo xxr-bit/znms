@@ -41,6 +41,19 @@ export function display(value) {
   return value === null || value === undefined || value === '' ? '—' : value
 }
 
+export function remainingTime(value) {
+  if (!value) return '—'
+  const target = dayjs(value)
+  if (!target.isValid()) return '—'
+  const diff = target.diff(dayjs())
+  if (diff <= 0) return '已过期'
+  const days = Math.floor(diff / 86400000)
+  const hours = Math.floor((diff % 86400000) / 3600000)
+  if (days > 0) return `${days} 天 ${hours} 小时`
+  const minutes = Math.max(1, Math.floor((diff % 3600000) / 60000))
+  return `${hours} 小时 ${minutes} 分钟`
+}
+
 export function completenessLabel(score) {
   if (score == null) return null
   if (score >= 90) return '优秀'

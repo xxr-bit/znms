@@ -74,6 +74,7 @@ request.interceptors.response.use(
     }
 
     const { code, message, traceId } = body
+    const silent = Boolean(response.config?.silent)
 
     if (code === 1002) {
       redirectToLogin()
@@ -81,17 +82,18 @@ request.interceptors.response.use(
     }
 
     if (code === 1011) {
-      notifyError(message || '账号已被封禁', traceId)
+      if (!silent) notifyError(message || '账号已被封禁', traceId)
       redirectToLogin()
       throw new BizError(code, message || '账号已被封禁', traceId)
     }
 
-    notifyError(message, traceId)
+    if (!silent) notifyError(message, traceId)
     throw new BizError(code, message, traceId)
   },
   (error) => {
     const status = error.response?.status
     const body = error.response?.data
+    const silent = Boolean(error.config?.silent)
 
     if (status === 401) {
       redirectToLogin()
@@ -99,21 +101,23 @@ request.interceptors.response.use(
     }
 
     if (!error.response) {
-      notifyError('网络异常，请检查网络连接')
+      if (!silent) notifyError('网络异常，请检查网络连接')
       throw new BizError(-1, '网络异常', null)
     }
 
     if (status === 429) {
       const retryAfter = error.response.headers?.['retry-after']
-      notifyError(
-        `请求过于频繁${retryAfter ? `，请 ${retryAfter} 秒后重试` : '，请稍后重试'}`,
-        body?.traceId,
-      )
+      if (!silent) {
+        notifyError(
+          `请求过于频繁${retryAfter ? `，请 ${retryAfter} 秒后重试` : '，请稍后重试'}`,
+          body?.traceId,
+        )
+      }
       throw new BizError(429, '请求过于频繁', body?.traceId)
     }
 
     const message = body?.message || (status >= 500 ? '服务异常' : '请求失败')
-    notifyError(message, body?.traceId)
+    if (!silent) notifyError(message, body?.traceId)
     throw new BizError(body?.code ?? status ?? -1, message, body?.traceId)
   },
 )

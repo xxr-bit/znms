@@ -59,11 +59,6 @@
           <el-button size="large" @click="useJdForInterview">
             用此 JD 模拟面试
           </el-button>
-          <StatusTag
-            v-if="job.applied"
-            :value="job.applicationStatus || 'SUBMITTED'"
-            :map="APPLICATION_STATUS"
-          />
         </div>
       </section>
 
