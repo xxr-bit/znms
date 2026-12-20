@@ -28,6 +28,7 @@ import com.zhimian.match.service.MatchPromptBuilder;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Qualifier;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -58,13 +59,15 @@ public class ReportService {
     private final MatchPromptBuilder promptBuilder;
     private final ObjectMapper objectMapper;
     private final Executor taskExecutor;
+    private final JdbcTemplate jdbcTemplate;
 
     public ReportService(InterviewReportMapper reportMapper, ReportQuestionEvalMapper evalMapper,
                          ReportGrantMapper grantMapper, InterviewSessionMapper sessionMapper,
                          InterviewQuestionMapper questionMapper, InterviewMessageMapper messageMapper,
                          JobMapper jobMapper, CompanyMapper companyMapper,
                          InterviewAiService aiService, MatchPromptBuilder promptBuilder,
-                         ObjectMapper objectMapper, @Qualifier("taskExecutor") Executor taskExecutor) {
+                         ObjectMapper objectMapper, @Qualifier("taskExecutor") Executor taskExecutor,
+                         JdbcTemplate jdbcTemplate) {
         this.reportMapper = reportMapper;
         this.evalMapper = evalMapper;
         this.grantMapper = grantMapper;
@@ -77,6 +80,7 @@ public class ReportService {
         this.promptBuilder = promptBuilder;
         this.objectMapper = objectMapper;
         this.taskExecutor = taskExecutor;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     /**
@@ -178,6 +182,15 @@ public class ReportService {
                     .set(InterviewReport::getStatus, "SUCCESS"));
 
             saveQuestionEvals(reportId, session.getId(), ai.getQuestions(), answeredSeqs);
+
+            try {
+                jdbcTemplate.update(
+                        "INSERT INTO sys_notification(user_id, type, title, content, biz_type, biz_id) "
+                                + "VALUES(?,?,?,?,?,?)",
+                        session.getSeekerId(), "REPORT_DONE", "报告生成完成",
+                        "你的模拟面试报告已生成，点击查看", "REPORT", reportId);
+            } catch (Exception ignored) {
+            }
         } catch (Exception e) {
             log.warn("报告生成失败 reportId={}: {}", reportId, e.getMessage());
             markFailed(reportId);

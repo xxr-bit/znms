@@ -759,3 +759,30 @@
 - 实测：服务启动日志「RAG 索引已加载：8 个岗位，152 条知识点」；
   匹配 code=0（38 分）；创建面试 code=0 且正常出题
 - 文档：05 更新语料数 152、代码量约 330 行、实测 Hit@3
+---
+
+## 2026-12-20 · Agent A（计划对照审计 + 补齐 6 处漏项）
+
+- 对照计划/01 功能说明书/03 接口文档审计：
+  - 接口：文档 72 = 代码 72，**完全一致**
+  - 67 个 FR 全部有对应实现
+  - 发现 6 处「文档写了、代码未接」的漏项，其中 5 处已补：
+1. 通知只写了 5/8 种 → 补 `RESUME_PARSE_DONE`（解析成功/失败）、`REPORT_DONE`（报告成功）、`APPLICATION_VIEWED`（招聘方查看投递）
+2. 投递状态 VIEWED/INVITED 从未被置 → 招聘方查看职位投递时 SUBMITTED→VIEWED；发起邀约时 SUBMITTED/VIEWED→INVITED
+3. 招聘方每日查看候选人详情配额（50）未生效 → AdminTalentService.detail 接入 `JOB_VIEW` 配额
+4. 邀约到期未自动 EXPIRED → 求职者/招聘方邀约列表查询前惰性置 EXPIRED
+5. （已随 1 一并补）APPLICATION_VIEWED 通知
+6. **未补**：投递 `REJECTED` 没有对应接口（03 文档也只有状态没有端点）——属规格缺口，留待决定
+- 实测：
+  - 上传简历 → 收到 RESUME_PARSE_DONE
+  - 招聘方查看职位投递 → 状态 VIEWED + 求职者收到 APPLICATION_VIEWED
+  - 发起邀约 → 投递状态变 INVITED
+  - 查看候选人详情 → sys_quota_usage 出现 JOB_VIEW=1
+  - 手工插入过期 PENDING 邀约 → 列表返回 EXPIRED
+  - 提前结束面试 → 报告生成后收到 REPORT_DONE
+- 其它审计发现（未改动）：
+  - 示例简历只有 1 份（计划原写 3 份好/中/差）
+  - AI 效果评测（抽取成功率、匹配/报告一致性）未系统化
+  - 单测只有 RagServiceTest；正式测试用例/测试报告未写
+  - 第 15 周系统设计报告、完整报告、讲解/演示视频、答辩问答卡/走读稿未做
+- 下一步：第 15 周系统设计报告

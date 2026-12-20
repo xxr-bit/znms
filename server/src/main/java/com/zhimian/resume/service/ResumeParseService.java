@@ -17,6 +17,7 @@ import com.zhimian.resume.mapper.ResumeProjectMapper;
 import com.zhimian.resume.mapper.ResumeSkillMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +38,7 @@ public class ResumeParseService {
     private final ResumeSkillMapper skillMapper;
     private final ResumeTextExtractor textExtractor;
     private final ResumeAiExtractor aiExtractor;
+    private final JdbcTemplate jdbcTemplate;
 
     public ResumeParseService(ResumeMapper resumeMapper,
                               ResumeBasicMapper basicMapper,
@@ -45,7 +47,8 @@ public class ResumeParseService {
                               ResumeProjectMapper projectMapper,
                               ResumeSkillMapper skillMapper,
                               ResumeTextExtractor textExtractor,
-                              ResumeAiExtractor aiExtractor) {
+                              ResumeAiExtractor aiExtractor,
+                              JdbcTemplate jdbcTemplate) {
         this.resumeMapper = resumeMapper;
         this.basicMapper = basicMapper;
         this.educationMapper = educationMapper;
@@ -54,6 +57,7 @@ public class ResumeParseService {
         this.skillMapper = skillMapper;
         this.textExtractor = textExtractor;
         this.aiExtractor = aiExtractor;
+        this.jdbcTemplate = jdbcTemplate;
     }
 
     public void parse(Long resumeId) {
@@ -86,6 +90,9 @@ public class ResumeParseService {
                     .set(Resume::getParseStatus, "SUCCESS")
                     .set(Resume::getParseError, null)
                     .set(Resume::getCompletenessScore, computeCompleteness(resumeId)));
+
+            notify(resume.getUserId(), resumeId, "简历解析完成",
+                    "「" + resume.getTitle() + "」已解析完成，可以查看与编辑");
         } catch (Exception e) {
             log.warn("简历解析失败 resumeId={}: {}", resumeId, e.getMessage());
             fail(resumeId, e.getMessage());
@@ -101,6 +108,21 @@ public class ResumeParseService {
                 .eq(Resume::getId, resumeId)
                 .set(Resume::getParseStatus, "FAILED")
                 .set(Resume::getParseError, msg));
+        Resume resume = resumeMapper.selectById(resumeId);
+        if (resume != null) {
+            notify(resume.getUserId(), resumeId, "简历解析失败",
+                    "「" + resume.getTitle() + "」自动解析失败，请手动填写");
+        }
+    }
+
+    private void notify(Long userId, Long resumeId, String title, String content) {
+        try {
+            jdbcTemplate.update(
+                    "INSERT INTO sys_notification(user_id, type, title, content, biz_type, biz_id) "
+                            + "VALUES(?,?,?,?,?,?)",
+                    userId, "RESUME_PARSE_DONE", title, content, "RESUME", resumeId);
+        } catch (Exception ignored) {
+        }
     }
 
     @Transactional

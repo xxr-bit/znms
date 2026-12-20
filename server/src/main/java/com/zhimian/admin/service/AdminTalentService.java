@@ -6,8 +6,10 @@ import com.zhimian.admin.dto.CandidateSummaryVO;
 import com.zhimian.admin.support.AdminAuth;
 import com.zhimian.admin.support.AuditLogger;
 import com.zhimian.common.BizException;
+import com.zhimian.common.ConfigService;
 import com.zhimian.common.ErrorCode;
 import com.zhimian.common.PageVO;
+import com.zhimian.common.QuotaService;
 import com.zhimian.job.service.RuleMatchService;
 import com.zhimian.resume.entity.Resume;
 import com.zhimian.resume.entity.ResumeBasic;
@@ -54,13 +56,16 @@ public class AdminTalentService {
     private final SeekerProfileMapper profileMapper;
     private final SeekerPrivacyMapper privacyMapper;
     private final AuditLogger auditLogger;
+    private final QuotaService quotaService;
+    private final ConfigService configService;
 
     public AdminTalentService(AdminAuth adminAuth, JdbcTemplate jdbcTemplate,
                               RuleMatchService ruleMatchService, ResumeMapper resumeMapper,
                               ResumeBasicMapper basicMapper, ResumeEducationMapper educationMapper,
                               ResumeExperienceMapper experienceMapper, ResumeProjectMapper projectMapper,
                               ResumeSkillMapper skillMapper, SeekerProfileMapper profileMapper,
-                              SeekerPrivacyMapper privacyMapper, AuditLogger auditLogger) {
+                              SeekerPrivacyMapper privacyMapper, AuditLogger auditLogger,
+                              QuotaService quotaService, ConfigService configService) {
         this.adminAuth = adminAuth;
         this.jdbcTemplate = jdbcTemplate;
         this.ruleMatchService = ruleMatchService;
@@ -73,6 +78,8 @@ public class AdminTalentService {
         this.profileMapper = profileMapper;
         this.privacyMapper = privacyMapper;
         this.auditLogger = auditLogger;
+        this.quotaService = quotaService;
+        this.configService = configService;
     }
 
     public PageVO<CandidateSummaryVO> list(String targetPosition, BigDecimal yearsExpMin,
@@ -242,6 +249,10 @@ public class AdminTalentService {
         if (resume == null) {
             throw new BizException(ErrorCode.NOT_FOUND, "候选人暂无可用简历");
         }
+
+        // 招聘方每日查看候选人详情配额（默认 50）
+        int viewLimit = configService.getInt("quota.job_view.daily", 50);
+        quotaService.consume(ctx.userId(), "JOB_VIEW", viewLimit);
 
         ResumeBasic basic = basicMapper.selectById(resume.getId());
         boolean contactUnlocked = isContactUnlocked(companyId, seekerId, privacy);

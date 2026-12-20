@@ -22,6 +22,11 @@ public class InvitationQueryService {
     }
 
     public PageVO<InvitationVO> list(Long userId, int pageNo, int size, String status) {
+        // 惰性过期：查询前把已到期仍未处理的邀约置为 EXPIRED
+        jdbcTemplate.update(
+                "UPDATE invitation SET status='EXPIRED' WHERE seeker_id=? AND status='PENDING' AND expires_at < NOW()",
+                userId);
+
         StringBuilder where = new StringBuilder(" WHERE i.seeker_id = ?");
         Object[] countArgs;
         if (status != null && !status.isBlank()) {
