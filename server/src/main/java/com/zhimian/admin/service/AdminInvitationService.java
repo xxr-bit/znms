@@ -104,7 +104,9 @@ public class AdminInvitationService {
                 req.getSeekerId(), "INVITATION_RECEIVED", "收到面试邀约",
                 "有企业向你发起了「" + job.getTitle() + "」的邀约", "INVITATION", inv.getId());
 
-        return toVO(inv);
+        // 回查数据库默认值（created_at / updated_at / granted 等）
+        Invitation saved = invitationMapper.selectById(inv.getId());
+        return toVO(saved == null ? inv : saved);
     }
 
     public PageVO<AdminInvitationVO> list(String status, Long jobId, int pageNo, int size) {

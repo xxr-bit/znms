@@ -34,6 +34,7 @@ public class JacksonConfig {
                 gen.writeString(value.atOffset(ZONE).format(FORMATTER));
             }
         });
+        module.addDeserializer(LocalDateTime.class, new FlexibleLocalDateTimeDeserializer());
         return new Jackson2ObjectMapperBuilder().modules(module);
     }
 }

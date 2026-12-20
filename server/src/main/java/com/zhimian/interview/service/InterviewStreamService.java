@@ -49,9 +49,27 @@ public class InterviewStreamService {
 
     private void run(SseEmitter emitter, Long sessionId, int afterSeq) {
         try {
-            InterviewMessage message = awaitMessage(sessionId, afterSeq);
+            InterviewMessage message = findMessage(sessionId, afterSeq);
+            InterviewSession session = sessionMapper.selectById(sessionId);
+
+            // 自然结束（答完最后一题）时不会再有新的面试官消息：直接发 finished=true 的 done
+            if (message == null && isEnded(session)) {
+                sendDone(emitter, lastInterviewerMessage(sessionId), session);
+                emitter.complete();
+                return;
+            }
+
             if (message == null) {
-                sendError(emitter, 1006, "未收到面试官回复");
+                message = awaitMessage(sessionId, afterSeq);
+                session = sessionMapper.selectById(sessionId);
+            }
+
+            if (message == null) {
+                if (isEnded(session)) {
+                    sendDone(emitter, lastInterviewerMessage(sessionId), session);
+                } else {
+                    sendError(emitter, 1006, "未收到面试官回复");
+                }
                 emitter.complete();
                 return;
             }
@@ -64,14 +82,7 @@ public class InterviewStreamService {
                 Thread.sleep(40);
             }
 
-            InterviewSession session = sessionMapper.selectById(sessionId);
-            Map<String, Object> done = new LinkedHashMap<>();
-            done.put("messageId", message.getId());
-            done.put("questionId", message.getQuestionId());
-            done.put("action", Boolean.TRUE.equals(message.getIsFollowUp()) ? "FOLLOW_UP" : "NEXT");
-            done.put("finished", session != null && !"IN_PROGRESS".equals(session.getStatus()));
-            done.put("currentSeq", session == null ? 0 : session.getCurrentSeq());
-            emitter.send(SseEmitter.event().name("done").data(done));
+            sendDone(emitter, message, sessionMapper.selectById(sessionId));
             emitter.complete();
         } catch (IOException e) {
             log.debug("SSE 客户端已断开 sessionId={}", sessionId);
@@ -87,6 +98,39 @@ public class InterviewStreamService {
             }
             emitter.complete();
         }
+    }
+
+    private InterviewMessage findMessage(Long sessionId, int afterSeq) {
+        return messageMapper.selectOne(new LambdaQueryWrapper<InterviewMessage>()
+                .eq(InterviewMessage::getSessionId, sessionId)
+                .eq(InterviewMessage::getSpeaker, "INTERVIEWER")
+                .gt(InterviewMessage::getSeqNo, afterSeq)
+                .orderByAsc(InterviewMessage::getSeqNo)
+                .last("LIMIT 1"));
+    }
+
+    private InterviewMessage lastInterviewerMessage(Long sessionId) {
+        return messageMapper.selectOne(new LambdaQueryWrapper<InterviewMessage>()
+                .eq(InterviewMessage::getSessionId, sessionId)
+                .eq(InterviewMessage::getSpeaker, "INTERVIEWER")
+                .orderByDesc(InterviewMessage::getSeqNo)
+                .last("LIMIT 1"));
+    }
+
+    private boolean isEnded(InterviewSession session) {
+        return session != null && !"IN_PROGRESS".equals(session.getStatus());
+    }
+
+    private void sendDone(SseEmitter emitter, InterviewMessage message, InterviewSession session)
+            throws IOException {
+        Map<String, Object> done = new LinkedHashMap<>();
+        done.put("messageId", message == null ? null : message.getId());
+        done.put("questionId", message == null ? null : message.getQuestionId());
+        done.put("action", message == null ? "NEXT"
+                : (Boolean.TRUE.equals(message.getIsFollowUp()) ? "FOLLOW_UP" : "NEXT"));
+        done.put("finished", isEnded(session));
+        done.put("currentSeq", session == null || session.getCurrentSeq() == null ? 0 : session.getCurrentSeq());
+        emitter.send(SseEmitter.event().name("done").data(done));
     }
 
     private InterviewMessage awaitMessage(Long sessionId, int afterSeq) throws InterruptedException {
