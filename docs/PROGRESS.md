@@ -723,3 +723,22 @@
 - 03 §18.6 补充「审核通过置招聘方 ACTIVE」的副作用说明
 - 服务已重启（PID 27824）
 - 下一步：B 最终 QA / 生产构建 / 界面截图 → 演示数据 → 部署 → 第 15 周系统设计报告 → 视频
+
+---
+
+## 2026-12-20 · Agent A（部署与交付：Docker Compose + 全新初始化验证）
+
+- 合并 `feat/seeker-web` 到 `main`（解决 PROGRESS.md 冲突，两边记录均保留）
+- 前端生产构建验证：`web-seeker` 与 `web-admin` `npm run build` 均成功（各约 1.18MB，gzip 371KB）
+- 新增 `deploy/`：
+  - `docker-compose.yml`：mysql + server + seeker(8088) + admin(8089)
+  - `backend.Dockerfile`（Maven 多阶段）、`web.Dockerfile`（Node 构建 + Nginx）
+  - `nginx-seeker.conf` / `nginx-admin.conf`：history 回退 + `/api` 反代 + `proxy_buffering off`（SSE）
+  - `README.md`：两种部署方式、演示账号、目录说明
+- 修复 `sql/seed_demo.sql`：全新库没有用户时插入失败
+  - 内置 `admin`、`recruiter01`（BCrypt，密码 abc12345）与 recruiter_profile
+  - 职位 publisher 改为 recruiter01
+- 验证：
+  - 临时库模拟全新初始化：schema exit=0、seed exit=0，自动生成 admin/recruiter01/2 企业/4 职位/13 技能
+  - `docker compose config -q` 通过（本机 Docker 守护进程未启动，镜像构建未实跑）
+- 根 README：更新 JDK 21、补充 Docker Compose 快速开始与演示账号

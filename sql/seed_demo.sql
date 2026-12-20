@@ -6,6 +6,19 @@
 
 USE zhimian;
 
+-- 演示账号（密码均为 abc12345，BCrypt）
+INSERT INTO sys_user(username, email, password_hash, role, status, login_fail_count, token_version)
+SELECT 'admin', 'admin@example.com',
+       '$2a$10$fda.lXYr0i0pRVDTKvLzbuVnYY3r.EXfFWwsi5.GoMSGqbueRPWgS',
+       'ADMIN', 'ACTIVE', 0, 1
+WHERE NOT EXISTS (SELECT 1 FROM sys_user WHERE username = 'admin');
+
+INSERT INTO sys_user(username, email, password_hash, role, status, login_fail_count, token_version)
+SELECT 'recruiter01', 'hr01@example.com',
+       '$2a$10$c2GXWOqs9UbCZj5GQVXMzOYSgeGyWiPuXY4RQa1Rxi8CnU/vyEOBq',
+       'RECRUITER', 'ACTIVE', 0, 1
+WHERE NOT EXISTS (SELECT 1 FROM sys_user WHERE username = 'recruiter01');
+
 INSERT INTO company(name, industry, scale, city, description, audit_status)
 SELECT '星海科技', '互联网', '100-499人', '济南', '专注企业服务 SaaS 的成长型公司。', 'APPROVED'
 WHERE NOT EXISTS (SELECT 1 FROM company WHERE name = '星海科技');
@@ -16,7 +29,15 @@ WHERE NOT EXISTS (SELECT 1 FROM company WHERE name = '云图数据');
 
 SET @c1 = (SELECT id FROM company WHERE name = '星海科技' LIMIT 1);
 SET @c2 = (SELECT id FROM company WHERE name = '云图数据' LIMIT 1);
-SET @publisher = (SELECT id FROM sys_user ORDER BY id LIMIT 1);
+
+-- 招聘方 recruiter01 绑定到星海科技
+INSERT INTO recruiter_profile(user_id, company_id, real_name, position_title)
+SELECT u.id, @c1, '李经理', 'HR' FROM sys_user u
+WHERE u.username = 'recruiter01'
+  AND NOT EXISTS (SELECT 1 FROM recruiter_profile rp WHERE rp.user_id = u.id);
+
+SET @publisher = COALESCE((SELECT id FROM sys_user WHERE username = 'recruiter01' LIMIT 1),
+                          (SELECT id FROM sys_user ORDER BY id LIMIT 1));
 
 INSERT INTO job(company_id, publisher_id, title, description, city, salary_min, salary_max,
                 exp_required, education_required, headcount, status, published_at)

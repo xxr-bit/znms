@@ -1,0 +1,87 @@
+# 智面 · 一键部署
+# 用法（在仓库根目录）：
+#   docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
+#
+# 服务：
+#   求职者端 http://localhost:8088
+#   管理端   http://localhost:8089
+#   后端     http://localhost:8080
+
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: zhimian-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-zhimian123}
+      MYSQL_DATABASE: zhimian
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_0900_ai_ci
+    volumes:
+      - mysql-data:/var/lib/mysql
+      # 首次启动自动执行 schema.sql 与 seed_demo.sql（按文件名排序）
+      - ../sql:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${DB_ROOT_PASSWORD:-zhimian123}"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+    restart: unless-stopped
+
+  server:
+    build:
+      context: ..
+      dockerfile: deploy/backend.Dockerfile
+    container_name: zhimian-server
+    environment:
+      DB_HOST: mysql
+      DB_PORT: 3306
+      DB_NAME: zhimian
+      DB_USER: root
+      DB_PASSWORD: ${DB_ROOT_PASSWORD:-zhimian123}
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:?请在 .env 中设置 DEEPSEEK_API_KEY}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      UPLOAD_DIR: /app/uploads
+      TZ: Asia/Shanghai
+    volumes:
+      - upload-data:/app/uploads
+    ports:
+      - "8080:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy
+    restart: unless-stopped
+
+  seeker:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+      args:
+        APP_DIR: web-seeker
+        NGINX_CONF: deploy/nginx-seeker.conf
+    container_name: zhimian-seeker
+    ports:
+      - "8088:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+  admin:
+    build:
+      context: ..
+      dockerfile: deploy/web.Dockerfile
+      args:
+        APP_DIR: web-admin
+        NGINX_CONF: deploy/nginx-admin.conf
+    container_name: zhimian-admin
+    ports:
+      - "8089:80"
+    depends_on:
+      - server
+    restart: unless-stopped
+
+volumes:
+  mysql-data:
+  upload-data:

@@ -10,7 +10,7 @@
 
 | 层 | 技术 |
 |---|---|
-| 后端 | Spring Boot 3.2 / JDK 17 / MyBatis-Plus / MySQL 8 |
+| 后端 | Spring Boot 3.2 / JDK 21 / MyBatis-Plus / MySQL 8 |
 | 求职者端 | Vue 3 / Vite / JavaScript / Element Plus / ECharts |
 | 管理端 | Vue 3 / Vite / JavaScript / Element Plus / ECharts |
 | 大模型 | DeepSeek `deepseek-flash` |
@@ -28,15 +28,28 @@ deploy/          部署配置
 
 ## 快速开始
 
+### 方式一：Docker Compose（推荐，一条命令）
+
+```bash
+cp .env.example .env          # 填入 DEEPSEEK_API_KEY
+docker compose -f deploy/docker-compose.yml --env-file .env up -d --build
+# 求职者端 http://localhost:8088   管理端 http://localhost:8089   后端 http://localhost:8080
+```
+
+详见 [deploy/README.md](deploy/README.md)。
+
+### 方式二：本地手动
+
 1. 复制环境变量
    ```bash
    cp .env.example .env
    # 填入 DEEPSEEK_API_KEY
    ```
 
-2. 建库
+2. 建库 + 演示数据
    ```bash
    mysql -u root -p < sql/schema.sql
+   mysql -u root -p < sql/seed_demo.sql
    ```
 
 3. 启动后端
@@ -53,6 +66,10 @@ deploy/          部署配置
    ```bash
    cd web-admin && npm install && npm run dev    # http://localhost:5174
    ```
+
+### 演示账号（密码均为 `abc12345`）
+
+`admin`（超管）、`recruiter01`（招聘方/星海科技）、`testuser01`（求职者，本地演示库）
 
 ## 文档
 
