@@ -1,0 +1,133 @@
+@use './variables.scss' as *;
+
+:root {
+  --zm-primary: #{$primary};
+  --zm-primary-dark: #{$primary-dark};
+  --zm-primary-light: #{$primary-light};
+  --zm-success: #{$success};
+  --zm-warning: #{$warning};
+  --zm-danger: #{$danger};
+  --zm-text-primary: #{$text-primary};
+  --zm-text-regular: #{$text-regular};
+  --zm-text-secondary: #{$text-secondary};
+  --zm-border: #{$border};
+  --zm-border-light: #{$border-light};
+  --zm-bg-page: #{$bg-page};
+  --zm-radius-card: #{$radius-card};
+  --zm-radius-btn: #{$radius-btn};
+  --zm-shadow-card: #{$shadow-card};
+
+  --el-color-primary: #{$primary};
+  --el-color-primary-light-3: #818cf8;
+  --el-color-primary-light-5: #a5b4fc;
+  --el-color-primary-light-7: #c7d2fe;
+  --el-color-primary-light-8: #ddd6fe;
+  --el-color-primary-light-9: #eef2ff;
+  --el-color-primary-dark-2: #{$primary-dark};
+  --el-border-radius-base: #{$radius-btn};
+  --el-border-radius-small: 6px;
+  --el-font-family: #{$font-sans};
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family: $font-sans;
+  color: $text-primary;
+  background: $bg-page;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+h1,
+h2,
+h3,
+h4,
+p {
+  margin: 0;
+}
+
+button {
+  font-family: inherit;
+}
+
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #d1d5db;
+  border-radius: 999px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.el-button {
+  font-weight: 500;
+}
+
+.el-card {
+  border-radius: $radius-card;
+  border-color: $border;
+  box-shadow: $shadow-card;
+}
+
+.card {
+  background: $bg-card;
+  border: 1px solid $border;
+  border-radius: $radius-card;
+  box-shadow: $shadow-card;
+}
+
+.page {
+  max-width: $content-max;
+  margin: 0 auto;
+}
+
+.muted {
+  color: $text-secondary;
+}
+
+.text-strong {
+  color: $text-primary;
+  font-weight: 600;
+}
+
+.zm-error-trace {
+  margin-top: 4px;
+  font-size: 12px;
+  opacity: 0.65;
+}
+
+@media print {
+  .app-sidebar,
+  .app-topbar,
+  .no-print {
+    display: none !important;
+  }
+
+  .app-content {
+    padding: 0 !important;
+  }
+
+  .app-main {
+    margin-left: 0 !important;
+  }
+}
