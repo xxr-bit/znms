@@ -142,6 +142,13 @@ async function loadCompany() {
   if (!userStore.isRecruiter) return
   try {
     company.value = await getAdminCompany()
+    if (
+      company.value &&
+      company.value.auditStatus !== 'APPROVED' &&
+      route.path !== '/admin/company'
+    ) {
+      await router.replace('/admin/company')
+    }
   } catch {
     company.value = null
   }

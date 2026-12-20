@@ -22,6 +22,16 @@ npm run dev
 VITE_API_TARGET=http://127.0.0.1:8081 npm run dev
 ```
 
+## 构建与部署
+
+```bash
+npm install
+npm run build
+# 产物目录：dist/（已加入 .gitignore，不提交）
+```
+
+`vite.config.js` 的 `/api` 代理只在开发服务器生效；生产环境由 Nginx 反代 `/api/` 到后端，配置见 `deploy/nginx-admin.conf`。完整部署方式见 `deploy/README.md`。
+
 ## 页面
 
 | 路由 | 页面 | 角色 |
@@ -47,4 +57,5 @@ VITE_API_TARGET=http://127.0.0.1:8081 npm run dev
 
 - 只修改本目录，不改 `server/`、`sql/`、`docs/03_接口文档.md`。
 - 设计令牌复用 `web-seeker/src/styles/variables.scss` 的同一套变量。
-- 管理端接口当前仍在后端开发中，本地验证使用未提交的临时 mock；接口上线后按 `docs/03_接口文档.md` §14–18 联调。
+- 管理端 10 个页面均已按 `docs/03_接口文档.md` §14–18 与后端真实联调。
+- 审计日志的 `row-key` 使用 `type-id-createdAt` 复合键（不同类型日志 id 可能重复）。

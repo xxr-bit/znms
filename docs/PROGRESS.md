@@ -784,3 +784,31 @@
   - 单测只有 RagServiceTest；正式测试用例/测试报告未写
   - 第 15 周系统设计报告、完整报告、讲解/演示视频、答辩问答卡/走读稿未做
 - 下一步：第 15 周系统设计报告
+
+---
+
+## 2026-12-20 · Agent B（最终 QA、生产构建与界面截图）
+
+- 同步：`origin/main` 到 `80e88da`，合并入 `feat/seeker-web`（merge commit `d1158a1`），`deploy/` 与完整源码已就位
+- 两条备注验证：
+  - `recruiter03`（B端注册测试企业，APPROVED）登录 → `/admin/dashboard`，菜单 5 项完整
+  - `recruiter02`（新星网络，REJECTED）可登录 → 自动跳 `/admin/company`，显示「企业审核未通过 / 驳回原因：缺少营业执照」；直接访问其他管理页也回到企业资料
+  - 审计日志页加载正常（Total 68）；`row-key` 改为 `type-id-createdAt` 复合键，消除 LOGIN/OPERATION/ACCESS 跨类型 id 重复导致的展开串行
+- 全量 QA（`cdp-final-qa.js`）：24 路由 × 1440×900 / 1280×900 = **48/48 PASS**
+  - 无白屏、无横向滚动、无 `console.error` / 未捕获异常
+  - 未登录访问受保护路由：seeker `/app/*` → `/login`，admin `/admin/*` → `/admin/login`
+  - 加载态/空态/错误态抽查通过（工作台、简历、人才库、邀约、账户、企业审核、审计日志）
+  - 打印样式（`cdp-print-check.js`）：侧栏、顶栏、报告操作按钮 `display: none`，`.no-print` 全部隐藏，评分卡保留
+  - 数据全部来自后端真实接口，无硬编码假数据
+- 生产构建（`npm install && npm run build`，两应用均 exit 0）：
+  - `web-seeker/dist` 2,877 KB（约 2.9 MB）；最大 chunk `index.js` 1,152 KB（Element Plus 全量引入 + ECharts），`ReportView` 1,016 KB，CSS 356 KB
+  - `web-admin/dist` 2,746 KB（约 2.7 MB）；最大 chunk `index.js` 1,152 KB，`AdminTalentDetail` 1,016 KB，CSS 356 KB
+  - `dist/`、`node_modules/` 均在 `.gitignore` 中，未提交
+  - 两个 README 已补充「构建与部署」：构建命令、产物目录、生产 `/api/` 由 `deploy/nginx-seeker.conf` / `deploy/nginx-admin.conf` 反代（seeker 额外关闭 `proxy_buffering` 以支持 SSE）
+- 交付截图：`交付/界面截图/` 共 **24 张**（1440×900）：
+  - `seeker-01-落地页.png` … `seeker-14-设置.png`（14 张）
+  - `admin-01-登录.png` … `admin-10-审计日志.png`（10 张）
+  - 全部为真实后端数据，截图过程中无报错 toast、无空白页；不含 token / 密码
+  - 面试对话用 `testuser02` 进行中的面试 #9；评估报告用 `testuser01` 报告 #6；审计日志展示「操作日志」筛选 + 展开详情
+- 测试数据说明：`testuser02` 现有简历 #5（SUCCESS，完整度 0）与进行中面试 #9，配额 面试 1/2、解析 1/5
+- 下一步：交给 Agent A / 老师验收；后续如需修复再按接口契约回归

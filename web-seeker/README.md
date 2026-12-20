@@ -16,7 +16,17 @@ npm run dev
 # http://localhost:5173
 ```
 
-开发环境 `/api` 代理到 `http://localhost:8080`，由 Agent A 的后端提供接口。
+开发环境 `/api` 默认代理到 `http://172.20.10.11:8080`（Agent A 的后端），可用环境变量 `VITE_API_TARGET` 覆盖。
+
+## 构建与部署
+
+```bash
+npm install
+npm run build
+# 产物目录：dist/（已加入 .gitignore，不提交）
+```
+
+`vite.config.js` 的 `/api` 代理只在开发服务器生效；生产环境由 Nginx 反代 `/api/` 到后端，配置见 `deploy/nginx-seeker.conf`（已关闭 `proxy_buffering`，保证 SSE 流式输出）。完整部署方式见 `deploy/README.md`。
 
 ## 当前进度（第一阶段）
 
@@ -37,7 +47,7 @@ npm run dev
 - [x] 记录中心（面试历史 / 投递记录 / 邀约收件箱）
 - [x] 设置（个人档案 / 隐私 / 修改密码 / 退出登录）
 
-未完成页面目前为可访问的占位页，后续按 `docs/02_开发对接说明书.md` 与 `docs/03_接口文档.md` 实现。
+全部 14 个页面均已与后端真实联调，最终 QA 24 路由 × 1440/1280 全部通过。
 
 ## 目录
 
