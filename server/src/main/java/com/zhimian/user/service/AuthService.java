@@ -2,6 +2,7 @@ package com.zhimian.user.service;
 
 import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.baomidou.mybatisplus.core.conditions.update.LambdaUpdateWrapper;
+import com.zhimian.admin.support.AuditLogger;
 import com.zhimian.common.BizException;
 import com.zhimian.common.ErrorCode;
 import com.zhimian.security.JwtUtil;
@@ -30,12 +31,15 @@ public class AuthService {
     private final SysUserMapper userMapper;
     private final JwtUtil jwtUtil;
     private final JdbcTemplate jdbcTemplate;
+    private final AuditLogger auditLogger;
     private final BCryptPasswordEncoder encoder = new BCryptPasswordEncoder();
 
-    public AuthService(SysUserMapper userMapper, JwtUtil jwtUtil, JdbcTemplate jdbcTemplate) {
+    public AuthService(SysUserMapper userMapper, JwtUtil jwtUtil, JdbcTemplate jdbcTemplate,
+                       AuditLogger auditLogger) {
         this.userMapper = userMapper;
         this.jwtUtil = jwtUtil;
         this.jdbcTemplate = jdbcTemplate;
+        this.auditLogger = auditLogger;
     }
 
     @Transactional
@@ -71,15 +75,18 @@ public class AuthService {
                         .eq(SysUser::getEmail, req.getAccount()));
         SysUser user = userMapper.selectOne(qw);
         if (user == null) {
+            auditLogger.login(null, req.getAccount(), "FAIL", "账号或密码错误");
             throw new BizException(ErrorCode.BAD_CREDENTIALS);
         }
 
         LocalDateTime now = LocalDateTime.now();
         if (user.getLockedUntil() != null && user.getLockedUntil().isAfter(now)) {
             long minutes = Duration.between(now, user.getLockedUntil()).toMinutes() + 1;
+            auditLogger.login(user.getId(), user.getUsername(), "FAIL", "账号已锁定");
             throw new BizException(ErrorCode.LOCKED, "账号已锁定，请 " + minutes + " 分钟后再试");
         }
         if ("BANNED".equals(user.getStatus())) {
+            auditLogger.login(user.getId(), user.getUsername(), "FAIL", "账号已封禁");
             throw new BizException(ErrorCode.BANNED);
         }
         if (!encoder.matches(req.getPassword(), user.getPasswordHash())) {
@@ -91,6 +98,7 @@ public class AuthService {
                 uw.set(SysUser::getLockedUntil, now.plusMinutes(LOCK_MINUTES));
             }
             userMapper.update(null, uw);
+            auditLogger.login(user.getId(), user.getUsername(), "FAIL", "密码错误");
             throw new BizException(ErrorCode.BAD_CREDENTIALS);
         }
 
@@ -102,6 +110,7 @@ public class AuthService {
 
         user.setLoginFailCount(0);
         user.setLastLoginAt(now);
+        auditLogger.login(user.getId(), user.getUsername(), "SUCCESS", null);
         return buildAuth(user);
     }
 

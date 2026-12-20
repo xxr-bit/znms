@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.zhimian.admin.dto.CandidateDetailVO;
 import com.zhimian.admin.dto.CandidateSummaryVO;
 import com.zhimian.admin.support.AdminAuth;
+import com.zhimian.admin.support.AuditLogger;
 import com.zhimian.common.BizException;
 import com.zhimian.common.ErrorCode;
 import com.zhimian.common.PageVO;
@@ -52,13 +53,14 @@ public class AdminTalentService {
     private final ResumeSkillMapper skillMapper;
     private final SeekerProfileMapper profileMapper;
     private final SeekerPrivacyMapper privacyMapper;
+    private final AuditLogger auditLogger;
 
     public AdminTalentService(AdminAuth adminAuth, JdbcTemplate jdbcTemplate,
                               RuleMatchService ruleMatchService, ResumeMapper resumeMapper,
                               ResumeBasicMapper basicMapper, ResumeEducationMapper educationMapper,
                               ResumeExperienceMapper experienceMapper, ResumeProjectMapper projectMapper,
                               ResumeSkillMapper skillMapper, SeekerProfileMapper profileMapper,
-                              SeekerPrivacyMapper privacyMapper) {
+                              SeekerPrivacyMapper privacyMapper, AuditLogger auditLogger) {
         this.adminAuth = adminAuth;
         this.jdbcTemplate = jdbcTemplate;
         this.ruleMatchService = ruleMatchService;
@@ -70,6 +72,7 @@ public class AdminTalentService {
         this.skillMapper = skillMapper;
         this.profileMapper = profileMapper;
         this.privacyMapper = privacyMapper;
+        this.auditLogger = auditLogger;
     }
 
     public PageVO<CandidateSummaryVO> list(String targetPosition, BigDecimal yearsExpMin,
@@ -289,6 +292,10 @@ public class AdminTalentService {
         }
 
         vo.setReportSummary(reportSummary(companyId, seekerId));
+
+        auditLogger.access(ctx.userId(), "RECRUITER", seekerId, "RESUME", resume.getId(),
+                contactUnlocked ? "含明文联系方式" : "脱敏信息");
+
         return vo;
     }
 

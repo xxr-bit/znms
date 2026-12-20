@@ -627,7 +627,6 @@
 - 文档：03 接口文档补充「自然结束无新消息时立即发 done」与 expectedTime 格式说明
 - 契约问题：已全部关闭
 - 下一步：管理端第二批（超管 9 接口）
-
 ---
 
 ## 2026-12-20 · Agent B（第十阶段 · 验证契约修复与回归）
@@ -647,3 +646,28 @@
 - [契约]：无；此前 3 项已全部关闭
 - 测试数据：邀约 id=8 CANCELLED；职位 6 OFFLINE；职位 8 DELETED；投递 id=4 WITHDRAWN；`testuser01` 面试配额 2/2；报告 6 授权状态 REVOKED
 - 下一步：超管第二批接口上线后真联调；`GENERATING` / `FAILED` 真实状态继续观察
+
+---
+
+## 2026-12-20 · Agent A（管理端第二批：超管 9 接口 + 审计日志接入）
+
+- 新增超管接口（权限 ADMIN）：
+  - 账户：`GET /api/admin/users`、`PUT /{id}/status`（封禁/解封）、`PUT /{id}/role`、`POST /{id}/reset-password`
+  - 企业审核：`GET /api/admin/companies`、`PUT /{id}/audit`
+  - 审计：`GET /api/admin/audit/logs`（LOGIN/OPERATION/ACCESS 三表联合查询，支持类型/操作人/时间筛选）
+  - 配置：`GET/PUT /api/admin/config`
+- 审计日志正式接入：
+  - 登录日志：AuthService 登录成功/失败（锁定、封禁、密码错）写入 `sys_login_log`
+  - 操作日志：封禁/解封、角色调整、重置密码、企业审核、配置修改写入 `sys_operation_log`
+  - 访问日志：招聘方查看候选人详情写入 `sys_audit_access_log`
+- 实测：
+  - 封禁 testuser02 → 登录返回 1011；解封恢复；不能封禁自己/管理员 → 1006
+  - 重置密码返回临时密码 → 临时密码可登录、旧密码 1012 → 改回 abc12345
+  - 角色调整 SEEKER→RECRUITER(云图数据)→SEEKER 正常
+  - 新注册 recruiter04/验收科技 → 审核通过后访问 `/api/admin/jobs` code=0，并收到通知
+  - 配置改为 3 再改回 2；非法 key → 1001
+  - 审计日志：LOGIN 9 / OPERATION 8 / ACCESS 3 条，字段完整
+- 测试残留已清理（删除 testuser02 的 recruiter_profile 行）；新增测试账号 `recruiter04 / abc12345`（验收科技，已审核）
+- 契约问题：无
+- 阻塞：无
+- 下一步：等 B 真联调超管三页 → 最终 QA → 部署/报告/视频
