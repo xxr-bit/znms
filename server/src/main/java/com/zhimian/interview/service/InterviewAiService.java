@@ -2,6 +2,7 @@ package com.zhimian.interview.service;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zhimian.ai.AiClient;
+import com.zhimian.ai.RagService;
 import com.zhimian.common.BizException;
 import com.zhimian.common.ErrorCode;
 import com.zhimian.interview.dto.QuestionPlan;
@@ -54,10 +55,12 @@ public class InterviewAiService {
 
     private final AiClient aiClient;
     private final ObjectMapper objectMapper;
+    private final RagService ragService;
 
-    public InterviewAiService(AiClient aiClient, ObjectMapper objectMapper) {
+    public InterviewAiService(AiClient aiClient, ObjectMapper objectMapper, RagService ragService) {
         this.aiClient = aiClient;
         this.objectMapper = objectMapper;
+        this.ragService = ragService;
     }
 
     public QuestionPlan plan(String resumeSummary, String jobTitle, String jdText,
@@ -69,6 +72,12 @@ public class InterviewAiService {
         };
 
         String system = PERSONA + "\n只输出 JSON 对象，不要输出解释。";
+
+        // RAG：按岗位检索常见考察点，拼入出题提示词
+        String jobKey = ragService.detectJob(jobTitle, jdText);
+        String ragContext = ragService.buildContext(jobKey,
+                jobTitle + " " + truncate(jdText, 300) + " " + truncate(resumeSummary, 300), 3);
+
         String user = """
                 【候选人简历摘要】
                 %s
@@ -79,6 +88,7 @@ public class InterviewAiService {
                 【职位描述摘要】
                 %s
 
+                %s
                 面试类型：%s
                 难度：%s
                 题数：%d
@@ -90,11 +100,12 @@ public class InterviewAiService {
                 2. 每题不超过 80 字，只问一个点。
                 3. 不得重复；难度与设定一致。
                 4. 结合简历中提到的项目与技术栈提问，不要问简历里完全没有的内容。
+                5. 若给出了「岗位常见考察点」，优先从中选取合适的方向出题。
 
                 输出：
                 {"questions":[{"seq":1,"dimension":"项目经历","text":"..."}]}
-                """.formatted(resumeSummary, jobTitle, truncate(jdText, 800), type, difficulty, count,
-                distribution, count);
+                """.formatted(resumeSummary, jobTitle, truncate(jdText, 800), ragContext, type, difficulty,
+                count, distribution, count);
 
         try {
             String content = aiClient.chatJson(system, user, 0.7, 1500);

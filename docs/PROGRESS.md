@@ -671,6 +671,7 @@
 - 契约问题：无
 - 阻塞：无
 - 下一步：等 B 真联调超管三页 → 最终 QA → 部署/报告/视频
+
 ---
 
 ## 2026-12-20 · Agent B（第十一阶段 · 超管三页真联调）
@@ -720,3 +721,66 @@
 - 03 §18.6 补充「审核通过置招聘方 ACTIVE」的副作用说明
 - 服务已重启（PID 27824）
 - 下一步：B 最终 QA / 生产构建 / 界面截图 → 演示数据 → 部署 → 第 15 周系统设计报告 → 视频
+
+---
+
+## 2026-12-20 · Agent A（部署与交付：Docker Compose + 全新初始化验证）
+
+- 合并 `feat/seeker-web` 到 `main`（解决 PROGRESS.md 冲突，两边记录均保留）
+- 前端生产构建验证：`web-seeker` 与 `web-admin` `npm run build` 均成功（各约 1.18MB，gzip 371KB）
+- 新增 `deploy/`：
+  - `docker-compose.yml`：mysql + server + seeker(8088) + admin(8089)
+  - `backend.Dockerfile`（Maven 多阶段）、`web.Dockerfile`（Node 构建 + Nginx）
+  - `nginx-seeker.conf` / `nginx-admin.conf`：history 回退 + `/api` 反代 + `proxy_buffering off`（SSE）
+  - `README.md`：两种部署方式、演示账号、目录说明
+- 修复 `sql/seed_demo.sql`：全新库没有用户时插入失败
+  - 内置 `admin`、`recruiter01`（BCrypt，密码 abc12345）与 recruiter_profile
+  - 职位 publisher 改为 recruiter01
+- 验证：
+  - 临时库模拟全新初始化：schema exit=0、seed exit=0，自动生成 admin/recruiter01/2 企业/4 职位/13 技能
+  - `docker compose config -q` 通过（本机 Docker 守护进程未启动，镜像构建未实跑）
+- 根 README：更新 JDK 21、补充 Docker Compose 快速开始与演示账号
+---
+
+## 2026-12-20 · Agent A（补齐 AI 部分：RAG 小规模检索）
+
+- 新增 `server/src/main/resources/kb/` 语料：8 个岗位、**152 条**知识点
+  - java-backend 25 / frontend 20 / algorithm 20 / testing 18 / data 18 / ops 18 / client 16 / security 18
+- 新增 `com.zhimian.ai.RagService`：
+  - 启动时加载 `classpath*:kb/*.md`，切分（## 段落）、中文 2-gram + 英文词、TF-IDF、L2 归一化
+  - 余弦检索 top-3，score < 0.05 过滤；`detectJob(title, jd)` 推断岗位知识库
+  - `buildContext(jobKey, query, topK)` 生成可拼进 prompt 的考察点摘要
+- 接入两个调用点：
+  - 面试出题（`InterviewAiService.plan`）：岗位常见考察点拼入出题 prompt
+  - 匹配分析（`MatchService.create`）：岗位知识参考拼入匹配 prompt
+- 评测 `RagServiceTest`：20 条 query 的 Hit@3 = **20/20 = 100%**（目标 ≥70%）
+- 实测：服务启动日志「RAG 索引已加载：8 个岗位，152 条知识点」；
+  匹配 code=0（38 分）；创建面试 code=0 且正常出题
+- 文档：05 更新语料数 152、代码量约 330 行、实测 Hit@3
+---
+
+## 2026-12-20 · Agent A（计划对照审计 + 补齐 6 处漏项）
+
+- 对照计划/01 功能说明书/03 接口文档审计：
+  - 接口：文档 72 = 代码 72，**完全一致**
+  - 67 个 FR 全部有对应实现
+  - 发现 6 处「文档写了、代码未接」的漏项，其中 5 处已补：
+1. 通知只写了 5/8 种 → 补 `RESUME_PARSE_DONE`（解析成功/失败）、`REPORT_DONE`（报告成功）、`APPLICATION_VIEWED`（招聘方查看投递）
+2. 投递状态 VIEWED/INVITED 从未被置 → 招聘方查看职位投递时 SUBMITTED→VIEWED；发起邀约时 SUBMITTED/VIEWED→INVITED
+3. 招聘方每日查看候选人详情配额（50）未生效 → AdminTalentService.detail 接入 `JOB_VIEW` 配额
+4. 邀约到期未自动 EXPIRED → 求职者/招聘方邀约列表查询前惰性置 EXPIRED
+5. （已随 1 一并补）APPLICATION_VIEWED 通知
+6. **未补**：投递 `REJECTED` 没有对应接口（03 文档也只有状态没有端点）——属规格缺口，留待决定
+- 实测：
+  - 上传简历 → 收到 RESUME_PARSE_DONE
+  - 招聘方查看职位投递 → 状态 VIEWED + 求职者收到 APPLICATION_VIEWED
+  - 发起邀约 → 投递状态变 INVITED
+  - 查看候选人详情 → sys_quota_usage 出现 JOB_VIEW=1
+  - 手工插入过期 PENDING 邀约 → 列表返回 EXPIRED
+  - 提前结束面试 → 报告生成后收到 REPORT_DONE
+- 其它审计发现（未改动）：
+  - 示例简历只有 1 份（计划原写 3 份好/中/差）
+  - AI 效果评测（抽取成功率、匹配/报告一致性）未系统化
+  - 单测只有 RagServiceTest；正式测试用例/测试报告未写
+  - 第 15 周系统设计报告、完整报告、讲解/演示视频、答辩问答卡/走读稿未做
+- 下一步：第 15 周系统设计报告

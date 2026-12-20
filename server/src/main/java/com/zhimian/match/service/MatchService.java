@@ -4,6 +4,7 @@ import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.zhimian.ai.AiClient;
+import com.zhimian.ai.RagService;
 import com.zhimian.common.BizException;
 import com.zhimian.common.ErrorCode;
 import com.zhimian.job.entity.Job;
@@ -30,16 +31,18 @@ public class MatchService {
     private final MatchPromptBuilder promptBuilder;
     private final AiClient aiClient;
     private final ObjectMapper objectMapper;
+    private final RagService ragService;
 
     public MatchService(ResumeMapper resumeMapper, JobMapper jobMapper,
                         MatchResultMapper matchResultMapper, MatchPromptBuilder promptBuilder,
-                        AiClient aiClient, ObjectMapper objectMapper) {
+                        AiClient aiClient, ObjectMapper objectMapper, RagService ragService) {
         this.resumeMapper = resumeMapper;
         this.jobMapper = jobMapper;
         this.matchResultMapper = matchResultMapper;
         this.promptBuilder = promptBuilder;
         this.aiClient = aiClient;
         this.objectMapper = objectMapper;
+        this.ragService = ragService;
     }
 
     public MatchResultVO create(Long userId, MatchRequest req) {
@@ -71,6 +74,10 @@ public class MatchService {
 
         String resumeSummary = promptBuilder.buildResumeSummary(req.getResumeId());
 
+        // RAG：检索岗位知识，补充「岗位技能词表」，帮助模型识别必备技能
+        String jobKey = ragService.detectJob(null, jdText);
+        String ragContext = ragService.buildContext(jobKey, jdText + " " + resumeSummary, 3);
+
         String system = """
                 你是资深技术招聘顾问。根据简历与职位描述评估匹配度。
                 只输出 JSON 对象，不要输出解释。
@@ -96,6 +103,7 @@ public class MatchService {
                 %s
                 【职位描述结束】
 
+                %s
                 输出：
                 {
                   "dimensions": {"skill":0-100,"experience":0-100,"education":0-100,"project":0-100},
@@ -103,7 +111,7 @@ public class MatchService {
                   "gaps": ["简历相对 JD 的差距，最多 5 条"],
                   "suggestions": ["可执行的改进建议，3-5 条，每条不超过 40 字"]
                 }
-                """.formatted(resumeSummary, jdText);
+                """.formatted(resumeSummary, jdText, ragContext);
 
         String content = aiClient.chatJson(system, user, 0.2, 1200);
 

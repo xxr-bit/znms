@@ -205,6 +205,21 @@ public class AdminJobService {
             vo.setId(a.getId());
             vo.setSeekerId(a.getSeekerId());
             vo.setResumeId(a.getResumeId());
+            // 招聘方查看投递后，SUBMITTED → VIEWED，并通知求职者
+            if ("SUBMITTED".equals(a.getStatus())) {
+                applicationMapper.update(null, new LambdaUpdateWrapper<JobApplication>()
+                        .eq(JobApplication::getId, a.getId())
+                        .set(JobApplication::getStatus, "VIEWED"));
+                a.setStatus("VIEWED");
+                try {
+                    jdbcTemplate.update(
+                            "INSERT INTO sys_notification(user_id, type, title, content, biz_type, biz_id) "
+                                    + "VALUES(?,?,?,?,?,?)",
+                            a.getSeekerId(), "APPLICATION_VIEWED", "简历已被查看",
+                            "你的投递已被招聘方查看", "APPLICATION", a.getId());
+                } catch (Exception ignored) {
+                }
+            }
             vo.setStatus(a.getStatus());
             vo.setMatchScore(a.getMatchScore());
             vo.setCreatedAt(a.getCreatedAt());

@@ -98,6 +98,11 @@ public class AdminInvitationService {
         inv.setExpiresAt(LocalDateTime.now().plusDays(7));
         invitationMapper.insert(inv);
 
+        // 若该候选人对该职位有投递记录，状态置为 INVITED
+        jdbcTemplate.update(
+                "UPDATE job_application SET status='INVITED' WHERE job_id=? AND seeker_id=? AND status IN ('SUBMITTED','VIEWED')",
+                req.getJobId(), req.getSeekerId());
+
         jdbcTemplate.update(
                 "INSERT INTO sys_notification(user_id, type, title, content, biz_type, biz_id) "
                         + "VALUES(?,?,?,?,?,?)",
@@ -111,6 +116,11 @@ public class AdminInvitationService {
 
     public PageVO<AdminInvitationVO> list(String status, Long jobId, int pageNo, int size) {
         AdminAuth.RecruiterContext ctx = adminAuth.requireRecruiter();
+        // 惰性过期
+        jdbcTemplate.update(
+                "UPDATE invitation SET status='EXPIRED' WHERE company_id=? AND status='PENDING' AND expires_at < NOW()",
+                ctx.companyId());
+
         LambdaQueryWrapper<Invitation> qw = new LambdaQueryWrapper<Invitation>()
                 .eq(Invitation::getCompanyId, ctx.companyId())
                 .orderByDesc(Invitation::getCreatedAt);
