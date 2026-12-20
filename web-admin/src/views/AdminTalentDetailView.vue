@@ -219,7 +219,7 @@
           <el-date-picker
             v-model="inviteForm.expectedTime"
             type="datetime"
-            value-format="YYYY-MM-DDTHH:mm:ss"
+            value-format="YYYY-MM-DDTHH:mm:ssZ"
             placeholder="可选，须晚于当前时间"
             style="width: 100%"
           />

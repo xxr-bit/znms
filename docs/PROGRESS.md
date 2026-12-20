@@ -627,3 +627,23 @@
 - 文档：03 接口文档补充「自然结束无新消息时立即发 done」与 expectedTime 格式说明
 - 契约问题：已全部关闭
 - 下一步：管理端第二批（超管 9 接口）
+
+---
+
+## 2026-12-20 · Agent B（第十阶段 · 验证契约修复与回归）
+
+- 同步：`c6462b0`，merge `babcffe`；重读 03 §9.5 自然结束 SSE 新说明与 §17.1 expectedTime 格式说明
+- 修改：
+  - `AdminTalentDetailView` 日期选择器恢复提交带偏移 ISO（`YYYY-MM-DDTHH:mm:ssZ`），后端已同时兼容无偏移
+- 验证 3 个修复：
+  1. `expectedTime`：`POST /api/admin/invitations` 传 `2026-12-25T14:00:00+08:00` → `code=0`，回显 `expectedTime`，`createdAt=2026-12-20T16:41:56+08:00`；列表 id=8 也有 `createdAt`（测试后已 CANCELLED）
+  2. 自然结束：新建面试 6，在真实 UI 连续作答至第 5 题（未点提前结束）→ 页面自动跳转报告 6（45 分 / 待提升），5 条逐题点评 seq 1–5 与题目文字一致；对已结束场次 SSE `afterSeq=30` 约 80ms 返回 `done` + `finished=true`，不再等 15 秒 1006
+  3. 创建邀约 `createdAt` 非 null（见第 1 项响应与列表）
+- 回归：
+  - 求职者：匹配 `code=0`；报告 6 授权 → ACTIVE，管理端候选人详情摘要变 45；撤销 → REVOKED，摘要回 68；联系方式明文 `13800001234`；职位 6 上架 → 求职者端可见 → 投递 id=4 → 撤回 → 下架
+  - 管理端：职位 8 创建/编辑/上架/下架/删除均 `code=0`；人才库 `jobId=1` matchScore=42；邀约列表所有记录 `createdAt` 有值
+  - UI：recruiter01 登录管理端主页、求职者工作台、自然结束报告页均无 `console.error` / exception
+- 超管：`/api/admin/users`、`/api/admin/companies`、`/api/admin/audit/logs` 仍 `5000`，保持 UI + 本地 mock
+- [契约]：无；此前 3 项已全部关闭
+- 测试数据：邀约 id=8 CANCELLED；职位 6 OFFLINE；职位 8 DELETED；投递 id=4 WITHDRAWN；`testuser01` 面试配额 2/2；报告 6 授权状态 REVOKED
+- 下一步：超管第二批接口上线后真联调；`GENERATING` / `FAILED` 真实状态继续观察
