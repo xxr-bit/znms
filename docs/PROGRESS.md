@@ -742,3 +742,20 @@
   - 临时库模拟全新初始化：schema exit=0、seed exit=0，自动生成 admin/recruiter01/2 企业/4 职位/13 技能
   - `docker compose config -q` 通过（本机 Docker 守护进程未启动，镜像构建未实跑）
 - 根 README：更新 JDK 21、补充 Docker Compose 快速开始与演示账号
+---
+
+## 2026-12-20 · Agent A（补齐 AI 部分：RAG 小规模检索）
+
+- 新增 `server/src/main/resources/kb/` 语料：8 个岗位、**152 条**知识点
+  - java-backend 25 / frontend 20 / algorithm 20 / testing 18 / data 18 / ops 18 / client 16 / security 18
+- 新增 `com.zhimian.ai.RagService`：
+  - 启动时加载 `classpath*:kb/*.md`，切分（## 段落）、中文 2-gram + 英文词、TF-IDF、L2 归一化
+  - 余弦检索 top-3，score < 0.05 过滤；`detectJob(title, jd)` 推断岗位知识库
+  - `buildContext(jobKey, query, topK)` 生成可拼进 prompt 的考察点摘要
+- 接入两个调用点：
+  - 面试出题（`InterviewAiService.plan`）：岗位常见考察点拼入出题 prompt
+  - 匹配分析（`MatchService.create`）：岗位知识参考拼入匹配 prompt
+- 评测 `RagServiceTest`：20 条 query 的 Hit@3 = **20/20 = 100%**（目标 ≥70%）
+- 实测：服务启动日志「RAG 索引已加载：8 个岗位，152 条知识点」；
+  匹配 code=0（38 分）；创建面试 code=0 且正常出题
+- 文档：05 更新语料数 152、代码量约 330 行、实测 Hit@3
