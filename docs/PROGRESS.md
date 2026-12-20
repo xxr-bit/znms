@@ -671,7 +671,6 @@
 - 契约问题：无
 - 阻塞：无
 - 下一步：等 B 真联调超管三页 → 最终 QA → 部署/报告/视频
-
 ---
 
 ## 2026-12-20 · Agent B（第十一阶段 · 超管三页真联调）
@@ -709,3 +708,15 @@
 - 可选平台配置：本轮未做独立页面（不在 10 页内）；接口 `GET/PUT /api/admin/config` 可用
 - 测试数据：testuser02 已解封且密码恢复 `abc12345`；B端注册测试企业 APPROVED/remark「重新通过」；新星网络 REJECTED/remark「缺少营业执照」；recruiter03 保持 RECRUITER + B端注册测试企业
 - 下一步：最终 QA / 部署 / 报告与视频；可选补平台配置页； recruiter user.status 可请 A 确认是否在审核通过时置 ACTIVE
+
+---
+
+## 2026-12-20 · Agent A（处理 B 超管联调后的两条备注）
+
+- 修复：企业审核通过时，把该企业招聘方 `user.status` 由 PENDING 置为 ACTIVE
+  - 实测：审核通过「新星网络」→ recruiter02 status=ACTIVE；再驳回 → 企业 REJECTED、账号 ACTIVE（访问管理端仍 1014）
+  - 存量数据已用 SQL 修正（recruiter03、recruiter04 置 ACTIVE）
+- 文档：03 §18.7 注明审计日志 `id` 在同一 type 内唯一、非全局唯一，前端用复合 row-key
+- 03 §18.6 补充「审核通过置招聘方 ACTIVE」的副作用说明
+- 服务已重启（PID 27824）
+- 下一步：B 最终 QA / 生产构建 / 界面截图 → 演示数据 → 部署 → 第 15 周系统设计报告 → 视频

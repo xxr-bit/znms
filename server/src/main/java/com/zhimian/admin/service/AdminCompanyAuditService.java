@@ -88,13 +88,23 @@ public class AdminCompanyAuditService {
                 "APPROVED".equals(auditStatus) ? "APPROVE_COMPANY" : "REJECT_COMPANY",
                 "COMPANY", companyId, Map.of("remark", remark == null ? "" : remark));
 
+        List<Long> recruiters = jdbcTemplate.query(
+                "SELECT user_id FROM recruiter_profile WHERE company_id=?",
+                (rs, i) -> rs.getLong(1), companyId);
+
+        // 审核通过后，该企业招聘方的账号状态由 PENDING 置为 ACTIVE
+        if ("APPROVED".equals(auditStatus)) {
+            for (Long uid : recruiters) {
+                jdbcTemplate.update(
+                        "UPDATE sys_user SET status='ACTIVE' WHERE id=? AND role='RECRUITER' AND status='PENDING'",
+                        uid);
+            }
+        }
+
         String title = "APPROVED".equals(auditStatus) ? "企业审核通过" : "企业审核未通过";
         String content = "APPROVED".equals(auditStatus)
                 ? "你的企业已通过审核，现在可以发布职位"
                 : "你的企业未通过审核" + (remark == null || remark.isBlank() ? "" : "：" + remark);
-        List<Long> recruiters = jdbcTemplate.query(
-                "SELECT user_id FROM recruiter_profile WHERE company_id=?",
-                (rs, i) -> rs.getLong(1), companyId);
         for (Long uid : recruiters) {
             jdbcTemplate.update(
                     "INSERT INTO sys_notification(user_id, type, title, content, biz_type, biz_id) "
