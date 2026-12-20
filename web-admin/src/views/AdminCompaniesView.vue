@@ -34,6 +34,9 @@
             <StatusTag :value="row.auditStatus" :map="AUDIT_STATUS" />
           </template>
         </el-table-column>
+        <el-table-column label="驳回原因" min-width="160">
+          <template #default="{ row }">{{ display(row.auditRemark) }}</template>
+        </el-table-column>
         <el-table-column prop="recruiterCount" label="关联账号" width="100" />
         <el-table-column label="创建时间" width="160">
           <template #default="{ row }">{{ formatDateTime(row.createdAt) }}</template>

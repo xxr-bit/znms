@@ -35,7 +35,7 @@
     </section>
 
     <section class="table-card card">
-      <el-table v-loading="loading" :data="logs" row-key="id">
+      <el-table v-loading="loading" :data="logs" :row-key="rowKey">
         <el-table-column type="expand">
           <template #default="{ row }">
             <div class="detail-box">
@@ -149,6 +149,10 @@ function resetFilters() {
 function handlePageChange(nextPage) {
   page.value = nextPage
   load()
+}
+
+function rowKey(row) {
+  return `${row.type}-${row.id}-${row.createdAt}`
 }
 
 function prettyDetail(detail) {

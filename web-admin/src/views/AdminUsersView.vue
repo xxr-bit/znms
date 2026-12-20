@@ -59,7 +59,6 @@
         <el-table-column label="操作" width="220" fixed="right">
           <template #default="{ row }">
             <el-button
-              v-if="row.role !== 'ADMIN'"
               link
               :type="row.status === 'BANNED' ? 'success' : 'danger'"
               @click="toggleBan(row)"
@@ -229,7 +228,11 @@ async function toggleBan(row) {
     } catch {
       return
     }
-    await updateUserStatus(row.id, { status: 'ACTIVE' })
+    try {
+      await updateUserStatus(row.id, { status: 'ACTIVE' })
+    } catch {
+      return
+    }
     ElMessage.success('已解封')
     await load()
     return
@@ -248,7 +251,11 @@ async function toggleBan(row) {
     return
   }
 
-  await updateUserStatus(row.id, { status: 'BANNED', reason })
+  try {
+    await updateUserStatus(row.id, { status: 'BANNED', reason })
+  } catch {
+    return
+  }
   ElMessage.success('已封禁')
   await load()
 }
@@ -305,9 +312,13 @@ async function resetPassword(row) {
     return
   }
 
-  const data = await resetUserPassword(row.id)
-  tempPassword.value = data?.tempPassword || ''
-  tempVisible.value = true
+  try {
+    const data = await resetUserPassword(row.id)
+    tempPassword.value = data?.tempPassword || ''
+    tempVisible.value = true
+  } catch {
+    // 错误提示由请求层统一处理
+  }
 }
 
 async function copyTempPassword() {

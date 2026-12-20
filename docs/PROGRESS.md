@@ -671,3 +671,41 @@
 - 契约问题：无
 - 阻塞：无
 - 下一步：等 B 真联调超管三页 → 最终 QA → 部署/报告/视频
+
+---
+
+## 2026-12-20 · Agent B（第十一阶段 · 超管三页真联调）
+
+- 同步：`1a55d5e`，merge `5aa43c8`
+- 探测：`admin` token 请求 `/api/admin/users`、`/api/admin/companies`、`/api/admin/audit/logs`、`/api/admin/config` 均 `code=0`
+- 前端修复（联调前）：
+  - `AdminUsersView`：管理员行也展示「封禁」按钮，便于触发后端 1006 并给出提示；封禁/解封/重置密码错误统一 catch，避免 unhandled rejection
+  - `AdminCompaniesView`：新增「驳回原因」列，展示 `auditRemark`
+  - `AdminAuditView`：`row-key` 改为 `type-id-createdAt` 复合键（三表 id 会重复，直接用 id 会冲突）
+- 账户管理联调：
+  - 真实 7 个用户；邮箱/手机打码（`h***@example.com`、`139****1111`）
+  - 筛选：`role=SEEKER` 2 条、`status=ACTIVE` 4 条、`keyword=testuser02` 1 条
+  - 封禁 testuser02 → 登录 `1011 账号已被封禁`；解封 → 登录恢复 `code=0`
+  - 封禁自己 `admin` → `1006 不能封禁自己`，前端 Toast 明确提示、无控制台异常
+  - 调整 admin 角色 → `1006 不能调整管理员角色`
+  - 重置 testuser02 密码：UI 弹窗显示临时密码并提示「仅显示一次」；临时密码登录成功、旧密码 `1012`；已在求职者端改回 `abc12345`
+  - 角色调整 recruiter03：`RECRUITER → SEEKER → RECRUITER + B端注册测试企业`，已恢复
+- 企业审核联调：
+  - 列表真实 5 家；筛选 PENDING / APPROVED / REJECTED 均正常
+  - B端注册测试企业：通过 → recruiter03 `/api/admin/jobs` `code=0`；驳回（带原因）→ `1014`；再次通过 → `code=0`
+  - 新星网络：UI 驳回并填原因「缺少营业执照」→ `REJECTED`，列表「驳回原因」列正常展示；recruiter02 访问管理端返回 `1014`
+- 审计日志联调：
+  - 真实日志 38 条，`LOGIN` / `OPERATION` / `ACCESS` 三类齐全；分页正常（page=2&size=3）
+  - 筛选：类型、操作人、时间区间（带 `+08:00`）均 `code=0`
+  - 展开详情：`{"remark":"缺少营业执照"}` 以 JSON 展示
+  - 已确认出现动作：`BAN_USER`、`UNBAN_USER`、`RESET_PASSWORD`、`APPROVE_COMPANY`、`REJECT_COMPANY`、`CHANGE_ROLE`、`UPDATE_CONFIG`
+- 回归：
+  - 求职者 testuser01：登录、dashboard、resumes、jobs、reports/6、interviews 均 `code=0`；testuser02 密码恢复后可登录
+  - 招聘方 recruiter01：dashboard、jobs、talent、invitations、company 均 `code=0`
+  - 1440×900 超管三页截图无 `console.error` / exception
+- [契约] / 备注：
+  - 审计日志三类表的 `id` 会重复，接口返回的 `id` 不是全局唯一；前端已使用复合 row-key，建议文档注明或后续加全局唯一键
+  - 企业审核通过后招聘方 `user.status` 仍为 `PENDING`（如 recruiter03/recruiter04），但企业 `auditStatus=APPROVED` 后管理端接口可正常访问；前端登录按 user.status=PENDING 先跳企业资料，菜单按企业审核状态解锁
+- 可选平台配置：本轮未做独立页面（不在 10 页内）；接口 `GET/PUT /api/admin/config` 可用
+- 测试数据：testuser02 已解封且密码恢复 `abc12345`；B端注册测试企业 APPROVED/remark「重新通过」；新星网络 REJECTED/remark「缺少营业执照」；recruiter03 保持 RECRUITER + B端注册测试企业
+- 下一步：最终 QA / 部署 / 报告与视频；可选补平台配置页； recruiter user.status 可请 A 确认是否在审核通过时置 ACTIVE
